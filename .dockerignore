@@ -1,0 +1,6 @@
+**
+!requirements.txt
+!services
+!services/**
+!migrations
+!migrations/**

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zero Trust Bank</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><strong>Zero Trust Bank</strong><button id="logout" hidden>Sign out</button></header>
+  <main>
+    <div id="message" role="status" aria-live="polite"></div>
+    <section id="signin" hidden>
+      <h1>Sign in</h1>
+      <form id="login">
+        <label>Username<input name="username" required autocomplete="username" maxlength="64"></label>
+        <label>Password<input name="password" required type="password" autocomplete="current-password" maxlength="128"></label>
+        <button>Sign in</button>
+      </form>
+    </section>
+    <div id="dashboard" hidden>
+      <h1>Overview</h1>
+      <div class="grid">
+        <section><h2>Your accounts</h2><ul id="balances"></ul></section>
+        <section id="transfer-panel" hidden>
+          <h2>Make a transfer</h2>
+          <form id="transfer">
+            <label>From account<select name="source" required></select></label>
+            <label>Recipient account ID<input name="destination" required maxlength="36"></label>
+            <label>Amount (USD)<input name="amount" required inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" maxlength="8"></label>
+            <button>Send transfer</button>
+          </form>
+        </section>
+        <section id="admin" hidden><h2>Administration</h2><p id="admin-count"></p></section>
+      </div>
+      <section class="history"><h2>Transaction history</h2><ul id="history"></ul></section>
+    </div>
+  </main>
+  <footer>University laboratory · Fictional accounts and transactions</footer>
+</body>
+</html>
