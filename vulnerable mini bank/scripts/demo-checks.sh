@@ -3,6 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source "../scripts/banner.sh"
 show_banner "Vulnerable MiniBank"
+if [[ -z "${PYTHON:-}" && -x "../.venv/bin/python" ]]; then
+  PYTHON="$(cd .. && pwd)/.venv/bin/python"
+fi
+export PYTHON="${PYTHON:-python3}"
 case "${1:-status}" in
   status)
     docker compose ps -a
