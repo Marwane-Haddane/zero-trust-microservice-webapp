@@ -3,40 +3,190 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Zero Trust Bank</title>
+  <title>Meridian Private Bank — Zero Trust Bank</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
-<body>
-  <header><strong>Zero Trust Bank</strong><button id="logout" hidden>Sign out</button></header>
+<body class="theme-secured">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="9" fill="#C8A24A" fill-opacity="0.16" stroke="#C8A24A" stroke-width="1.5"/>
+          <path d="M9 24V12l9 7 9-7v12" fill="none" stroke="#E5C573" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-text">
+          <strong>Meridian Private Bank</strong>
+          <span>Zero Trust Bank</span>
+        </div>
+      </div>
+      <nav class="topnav" id="topnav" hidden>
+        <a href="#overview" class="active">Overview</a>
+        <a href="#transfer-panel">Transfers</a>
+        <a href="#activity">Activity</a>
+      </nav>
+      <div class="topbar-actions">
+        <span class="pill-secure" id="status-pill" hidden>Protected Session</span>
+        <button id="logout" class="btn-outline" hidden>Sign out</button>
+      </div>
+    </div>
+  </header>
+
   <main>
-    <div id="message" role="status" aria-live="polite"></div>
-    <section id="signin" hidden>
-      <h1>Sign in</h1>
-      <form id="login">
-        <label>Username<input name="username" required autocomplete="username" maxlength="64"></label>
-        <label>Password<input name="password" required type="password" autocomplete="current-password" maxlength="128"></label>
-        <button>Sign in</button>
-      </form>
+    <div id="message" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- AUTHENTICATION / ACCOUNT OPENING -->
+    <section id="signin" class="auth-shell" hidden>
+      <div class="auth-hero">
+        <img src="/assets/hero-bank.jpg" alt="Meridian Private Bank headquarters" class="auth-hero-img">
+        <div class="auth-hero-overlay">
+          <span class="eyebrow">PRIVATE &amp; COMMERCIAL BANKING</span>
+          <h1>Wealth management built on uncompromising security.</h1>
+          <p>Instant domestic wires, real-time ledger integrity, and hardware-grade session protection across every account.</p>
+          <ul class="trust-list">
+            <li>End-to-end TLS 1.3 encrypted banking</li>
+            <li>Instant zero-fee account-to-account transfers</li>
+            <li>Real-time activity monitoring &amp; audit trail</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="auth-panel">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" id="tab-login" class="tab active" role="tab" aria-selected="true">Sign In</button>
+          <button type="button" id="tab-register" class="tab" role="tab" aria-selected="false">Open Account</button>
+        </div>
+
+        <form id="login" class="auth-form">
+          <h2>Welcome back</h2>
+          <p class="subcopy">Sign in to access your Meridian Private Bank portfolio.</p>
+          <label>Username
+            <input name="username" required autocomplete="username" maxlength="64" placeholder="Enter your username">
+          </label>
+          <label>Password
+            <input name="password" required type="password" autocomplete="current-password" maxlength="128" placeholder="Enter your password">
+          </label>
+          <button type="submit" class="btn-primary">Sign In to Online Banking</button>
+        </form>
+
+        <form id="register" class="auth-form" hidden>
+          <h2>Open a Personal Account</h2>
+          <p class="subcopy">Create your checking account in seconds with a $1,000.00 welcome balance.</p>
+          <label>Choose a Username
+            <input name="username" required minlength="3" maxlength="64" pattern="[A-Za-z0-9._-]+" placeholder="e.g. sarah.miller">
+          </label>
+          <label>Account Name
+            <input name="account_label" required maxlength="64" value="Personal Checking" placeholder="e.g. Platinum Checking">
+          </label>
+          <label>Create Password
+            <input name="password" required type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Minimum 8 characters">
+          </label>
+          <button type="submit" class="btn-primary">Create Account</button>
+        </form>
+      </div>
     </section>
+
+    <!-- BANKING DASHBOARD -->
     <div id="dashboard" hidden>
-      <h1>Overview</h1>
-      <div class="grid">
-        <section><h2>Your accounts</h2><ul id="balances"></ul></section>
-        <section id="transfer-panel" hidden>
-          <h2>Make a transfer</h2>
-          <form id="transfer">
-            <label>From account<select name="source" required></select></label>
-            <label>Recipient account ID<input name="destination" required maxlength="36"></label>
-            <label>Amount (USD)<input name="amount" required inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" maxlength="8"></label>
-            <button>Send transfer</button>
+      <section id="overview" class="hero-grid">
+        <div class="portfolio-card">
+          <div class="portfolio-top">
+            <div>
+              <span class="eyebrow-dark">TOTAL AVAILABLE BALANCE</span>
+              <h1 id="total-balance" class="balance-figure">$0.00</h1>
+            </div>
+            <span class="tier-badge">Platinum Client</span>
+          </div>
+          <div class="kpi-row">
+            <div class="kpi">
+              <span>Total Sent</span>
+              <strong id="kpi-sent">$0.00</strong>
+            </div>
+            <div class="kpi">
+              <span>Total Received</span>
+              <strong id="kpi-received">$0.00</strong>
+            </div>
+            <div class="kpi">
+              <span>Transactions</span>
+              <strong id="kpi-count">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="virtual-card">
+          <img src="/assets/card-mesh.jpg" alt="" class="virtual-card-bg" aria-hidden="true">
+          <div class="virtual-card-content">
+            <div class="vc-head">
+              <span class="vc-brand">MERIDIAN PLATINUM</span>
+              <svg class="vc-chip" viewBox="0 0 42 30" aria-hidden="true">
+                <rect x="1" y="1" width="40" height="28" rx="5" fill="#DFC078" stroke="#9E7E36" stroke-width="1.2"/>
+                <path d="M1 11h40M1 19h40M14 1v28M28 1v28" stroke="#9E7E36" stroke-width="1" fill="none"/>
+              </svg>
+            </div>
+            <div class="vc-number">4532 &nbsp;•••• &nbsp;•••• &nbsp;8901</div>
+            <div class="vc-foot">
+              <div>
+                <small>PRIMARY ACCOUNT</small>
+                <strong id="vc-label">Checking Account</strong>
+              </div>
+              <div class="vc-right">
+                <small>AVAILABLE</small>
+                <strong id="vc-balance">$0.00</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="workspace-grid">
+        <section class="card">
+          <div class="card-head">
+            <h2>Your Accounts</h2>
+            <span class="card-meta">Real-time ledger</span>
+          </div>
+          <ul id="balances" class="account-list"></ul>
+
+          <div id="admin" class="admin-box" hidden>
+            <h3>Executive Overview</h3>
+            <p id="admin-count"></p>
+          </div>
+        </section>
+
+        <section id="transfer-panel" class="card" hidden>
+          <div class="card-head">
+            <h2>Instant Transfer</h2>
+            <span class="card-meta">Zero wire fee</span>
+          </div>
+          <form id="transfer" class="bank-form">
+            <label>From Account
+              <select name="source" required></select>
+            </label>
+            <label>Recipient Account ID
+              <input name="destination" required maxlength="36" placeholder="20000000-0000-4000-8000-000000000002">
+            </label>
+            <label>Amount (USD)
+              <input name="amount" required inputmode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" maxlength="8" placeholder="25.00">
+            </label>
+            <button type="submit" class="btn-primary">Send Wire Transfer</button>
           </form>
         </section>
-        <section id="admin" hidden><h2>Administration</h2><p id="admin-count"></p></section>
       </div>
-      <section class="history"><h2>Transaction history</h2><ul id="history"></ul></section>
+
+      <section id="activity" class="card activity-card">
+        <div class="card-head">
+          <h2>Transaction History</h2>
+          <span class="card-meta">Latest 100 entries</span>
+        </div>
+        <ul id="history" class="tx-list"></ul>
+      </section>
     </div>
   </main>
-  <footer>University laboratory · Fictional accounts and transactions</footer>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>© 2026 Meridian Private Bank · All rights reserved</span>
+      <span>Privacy Policy · Security Center · Terms of Service</span>
+    </div>
+  </footer>
 </body>
 </html>
