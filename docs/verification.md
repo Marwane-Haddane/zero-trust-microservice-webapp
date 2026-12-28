@@ -11,7 +11,7 @@
 | YARA | On-demand Python-source scan publishes scan and per-file metadata to Elasticsearch |
 | DevSecOps | pytest, Bandit, pip-audit, Ruff, mypy and YARA command summaries can be published to Elasticsearch and shown in Kibana |
 | Suricata / Wazuh | Not used; their sample configuration files have been removed from the project |
-| Vulnerable comparison | Documentation baseline only; no runnable vulnerable application or executed compromise evidence |
+| Vulnerable comparison | A runnable baseline is present; operation and comparison results are not yet verified in this record |
 
 ## Limits to preserve in the report
 

@@ -3,13 +3,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source "../scripts/banner.sh"
 show_banner "Vulnerable MiniBank"
-if [[ -z "${PYTHON:-}" && -x "../.venv/bin/python" ]]; then
-  PYTHON="$(cd .. && pwd)/.venv/bin/python"
+python_bin=${PYTHON:-}
+if [[ -z "$python_bin" ]]; then
+  if [[ -x ../secured\ mini\ bank/.venv/bin/python ]]; then python_bin="$(cd ../secured\ mini\ bank && pwd)/.venv/bin/python"; else python_bin=python3; fi
 fi
-export PYTHON="${PYTHON:-python3}"
-
+export PYTHON="$python_bin"
 BASE_URL="http://${VULN_BIND:-127.0.0.1}:${VULN_HTTP_PORT:-8081}"
-
 case "${1:-status}" in
   status)
     docker compose -f compose.yaml -f compose.siem.yaml ps -a
@@ -59,9 +58,14 @@ print("Origin validation middleware: MISSING")
 print("Cookie SameSite/HttpOnly/Secure flags: MISSING (see cookies check)")
 print("Compare with secured mini bank: POST-only /api/payments + Origin check (HTTP 403) + SameSite=Strict")
 '
+    if [[ -n "${2:-}" ]]; then
+      printf 'Requested target account for comparison: %s\n' "$2"
+    fi
+    gateway_status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$BASE_URL/api/payments/transfer")
+    printf 'Gateway response for GET route without parameters: HTTP %s; no payment submitted.\n' "$gateway_status"
     ;;
   devsecops)
-    BANK_SIEM_RESULTS=1 PYTHON="$PYTHON" bash scripts/run-devsecops.sh || true
+    BANK_SIEM_RESULTS=1 PYTHON="$python_bin" bash scripts/run-devsecops.sh || true
     ;;
   monitoring)
     for idx in minibank-logs minibank-alerts minibank-yara minibank-devsecops; do
@@ -80,5 +84,5 @@ print("Compare with secured mini bank: POST-only /api/payments + Origin check (H
     docker compose down -v
     docker compose -f compose.yaml -f compose.siem.yaml up --build -d --wait
     ;;
-  *) printf 'Usage: %s {status|headers|cookies|hardening|permissions|csrf|devsecops|monitoring|reset}\n' "$0" >&2; exit 2 ;;
+  *) printf 'Usage: %s {status|headers|cookies|hardening|permissions|csrf [target-account]|devsecops|monitoring|reset}\n' "$0" >&2; exit 2 ;;
 esac

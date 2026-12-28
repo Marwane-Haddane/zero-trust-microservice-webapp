@@ -16,7 +16,7 @@ Suricata and Wazuh configuration files were removed because they are not part of
 
 ## Remaining limitations
 
-- The `vulnerable mini bank` folder is a written baseline, not a runnable vulnerable application.
+- The `vulnerable mini bank` folder contains a runnable baseline; its operation and comparison results require independent verification.
 - Custom AppArmor enforcement and the Kali-to-Ubuntu network link have not been confirmed live.
 - The user still needs to capture genuine UI and Kibana screenshots for the report.
 - The original plan is not complete; do not describe the project as a finished before/after exploitation comparison.

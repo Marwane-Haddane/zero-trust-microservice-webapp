@@ -3,10 +3,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source "../scripts/banner.sh"
 show_banner "Secured MiniBank"
-if [[ -z "${PYTHON:-}" && -x "../.venv/bin/python" ]]; then
-  PYTHON="$(cd .. && pwd)/.venv/bin/python"
+python_bin=${PYTHON:-}
+if [[ -z "$python_bin" ]]; then
+  if [[ -x .venv/bin/python ]]; then python_bin="$PWD/.venv/bin/python"; else python_bin=python3; fi
 fi
-export PYTHON="${PYTHON:-python3}"
 case "${1:-status}" in
   status)
     docker compose -f compose.yaml -f compose.siem.yaml -f compose.seccomp.yaml ps -a
@@ -29,7 +29,7 @@ case "${1:-status}" in
     docker compose exec -T payments python - bank_payments < scripts/verify-db-permissions.py
     ;;
   tests)
-    BANK_INTEGRATION=1 BANK_SECRETS="$PWD/secrets" "${PYTHON:-python3}" -m pytest -q
+    BANK_INTEGRATION=1 BANK_SECRETS="$PWD/secrets" "$python_bin" -m pytest -q
     ;;
   monitoring)
     for idx in minibank-logs minibank-alerts minibank-yara minibank-devsecops; do
@@ -39,10 +39,10 @@ case "${1:-status}" in
     done
     ;;
   csrf)
-    BANK_SECRETS="$PWD/secrets" "${PYTHON:-python3}" scripts/demo-csrf.py "${2:-}"
+    BANK_SECRETS="$PWD/secrets" "$python_bin" scripts/demo-csrf.py "${2:-}"
     ;;
   devsecops)
-    BANK_SIEM_RESULTS=1 PYTHON="${PYTHON:-python3}" bash scripts/run-devsecops.sh
+    BANK_SIEM_RESULTS=1 PYTHON="$python_bin" bash scripts/run-devsecops.sh
     ;;
   *) printf 'Usage: %s {status|headers|hardening|permissions|tests|csrf|monitoring|devsecops}\n' "$0" >&2; exit 2 ;;
 esac

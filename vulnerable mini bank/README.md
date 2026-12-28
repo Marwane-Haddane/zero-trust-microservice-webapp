@@ -57,4 +57,5 @@ You can inspect the differences between the two running stacks directly from Ubu
    - Secured: `cd "../secured mini bank" && bash scripts/demo-checks.sh permissions` verifies 3 separate least-privilege roles across isolated internal networks.
 4. **CSRF protection verification (secured stack)**:
    - Secured: `cd "../secured mini bank" && bash scripts/demo-checks.sh csrf` confirms that cross-origin requests are rejected with HTTP 403 and balances remain unchanged.
+   - Vulnerable: `bash scripts/demo-checks.sh csrf` reports the state-changing GET route from OpenAPI without sending a payment request.
    - See [BASELINE.md](BASELINE.md) for the full architectural comparison table.

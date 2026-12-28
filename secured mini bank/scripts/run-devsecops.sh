@@ -2,7 +2,10 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 result=0
-python_bin=${PYTHON:-python3}
+python_bin=${PYTHON:-}
+if [[ -z "$python_bin" ]]; then
+    if [[ -x .venv/bin/python ]]; then python_bin="$PWD/.venv/bin/python"; else python_bin=python3; fi
+fi
 export_results=${BANK_SIEM_RESULTS:-0}
 event_file="reports/devsecops/run-$(date -u +%Y%m%dT%H%M%S)-$$.jsonl"
 if [[ "$export_results" == 1 ]]; then mkdir -p "$(dirname "$event_file")"; fi
