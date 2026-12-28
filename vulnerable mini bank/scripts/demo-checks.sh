@@ -7,9 +7,27 @@ if [[ -z "${PYTHON:-}" && -x "../.venv/bin/python" ]]; then
   PYTHON="$(cd .. && pwd)/.venv/bin/python"
 fi
 export PYTHON="${PYTHON:-python3}"
+
+BASE_URL="http://${VULN_BIND:-127.0.0.1}:${VULN_HTTP_PORT:-8081}"
+
 case "${1:-status}" in
   status)
-    docker compose ps -a
+    docker compose -f compose.yaml -f compose.siem.yaml ps -a
+    ;;
+  headers)
+    printf '=== Plain HTTP response headers (%s) ===\n' "$BASE_URL"
+    curl -sSI "$BASE_URL/"
+    ;;
+  cookies)
+    printf '=== Session cookie flags inspection (vulnerable baseline) ===\n'
+    docker compose exec -T authentication python -c '
+import inspect
+from services.authentication import app
+src = inspect.getsource(app._set_insecure_cookie)
+for line in src.splitlines():
+    if any(k in line for k in ("secure=", "httponly=", "samesite=", "algorithm=")):
+        print(" ", line.strip())
+'
     ;;
   hardening)
     for service in authentication accounts payments; do
@@ -17,15 +35,50 @@ case "${1:-status}" in
       docker compose exec -T "$service" python -c 'from pathlib import Path; import os; print("UID:",os.getuid()); print("\n".join(x for x in Path("/proc/self/status").read_text().splitlines() if x.startswith(("CapEff:","NoNewPrivs:","Seccomp:")))); print("AppArmor:",Path("/proc/self/attr/current").read_text().strip())'
     done
     ;;
-  headers)
-    curl -sSI "http://${VULN_BIND:-127.0.0.1}:${VULN_HTTP_PORT:-8081}/"
+  permissions)
+    printf '=== PostgreSQL role privileges (vulnerable baseline) ===\n'
+    for service in authentication accounts payments; do
+      printf '%s -> ' "$service"
+      docker compose exec -T "$service" python -c '
+from sqlalchemy import text
+from services.common import database
+with database().connect() as conn:
+    user, is_super = conn.execute(text("SELECT current_user, rolsuper FROM pg_roles WHERE rolname = current_user")).one()
+    print(f"db_user={user}, superuser={is_super} (NO least privilege)")
+'
+    done
+    ;;
+  csrf)
+    printf '=== CSRF defense configuration audit (vulnerable baseline, read-only) ===\n'
+    docker compose exec -T payments python -c '
+from services.payments.app import app
+routes = [(sorted(r.methods), r.path) for r in app.routes if hasattr(r, "methods") and r.path.startswith("/api/payments")]
+for methods, path in routes:
+    print(f"Route: {methods} {path}")
+print("Origin validation middleware: MISSING")
+print("Cookie SameSite/HttpOnly/Secure flags: MISSING (see cookies check)")
+print("Compare with secured mini bank: POST-only /api/payments + Origin check (HTTP 403) + SameSite=Strict")
+'
     ;;
   devsecops)
-    BANK_SIEM_RESULTS=1 PYTHON="${PYTHON:-python3}" bash scripts/run-devsecops.sh || true
+    BANK_SIEM_RESULTS=1 PYTHON="$PYTHON" bash scripts/run-devsecops.sh || true
+    ;;
+  monitoring)
+    for idx in minibank-logs minibank-alerts minibank-yara minibank-devsecops; do
+      printf '%s: ' "$idx"
+      docker compose -f ../siem/compose.yaml exec -T elasticsearch curl --silent "http://localhost:9200/$idx/_count"
+      printf '\n'
+    done
+    printf 'minibank-logs (app=vulnerable): '
+    docker compose -f ../siem/compose.yaml exec -T elasticsearch curl --silent 'http://localhost:9200/minibank-logs/_count?q=app:vulnerable'
+    printf '\n'
+    printf 'minibank-logs (app=secured):    '
+    docker compose -f ../siem/compose.yaml exec -T elasticsearch curl --silent 'http://localhost:9200/minibank-logs/_count?q=app:secured'
+    printf '\n'
     ;;
   reset)
     docker compose down -v
     docker compose -f compose.yaml -f compose.siem.yaml up --build -d --wait
     ;;
-  *) printf 'Usage: %s {status|hardening|headers|devsecops|reset}\n' "$0" >&2; exit 2 ;;
+  *) printf 'Usage: %s {status|headers|cookies|hardening|permissions|csrf|devsecops|monitoring|reset}\n' "$0" >&2; exit 2 ;;
 esac
