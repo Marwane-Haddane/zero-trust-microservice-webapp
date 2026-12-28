@@ -19,6 +19,8 @@ x-api: &api
     DB_USER: postgres
     DB_PASSWORD: ${VULN_DB_PASSWORD:-postgres}
     VULN_JWT_SECRET: ${VULN_JWT_SECRET:-secret123}
+    BANK_SERVICE: vulnerable-${SERVICE_NAME:-minibank}
+    BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
   healthcheck:
     test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"]
     interval: 10s
@@ -37,7 +39,7 @@ services:
       POSTGRES_PASSWORD: ${VULN_DB_PASSWORD:-postgres}
     volumes:
       - vuln_database:/var/lib/postgresql
-    networks: [bank_net]
+    networks: [bank_net, siem]
     healthcheck:
       test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U postgres -d bank"]
       interval: 5s
@@ -83,6 +85,9 @@ services:
 
 networks:
   bank_net: {}
+  siem:
+    external: true
+    name: ${SIEM_NETWORK:-secured-minibank_siem}
 
 volumes:
   vuln_database: {}

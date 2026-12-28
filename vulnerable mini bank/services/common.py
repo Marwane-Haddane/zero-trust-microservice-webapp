@@ -9,16 +9,48 @@ Weaknesses demonstrated vs. secured mini bank:
 - OpenAPI / Swagger docs exposed
 - Plaintext stderr/stdout logging with no structured security audit
 """
+import json
 import os
+import queue
+import threading
+from datetime import UTC, datetime
 from functools import lru_cache
 
 import jwt
+import httpx
 from fastapi import FastAPI, HTTPException, Request
 from sqlalchemy import URL, create_engine, text
 
 COOKIE = "bank_session"
 # INTENTIONALLY VULNERABLE: hardcoded weak symmetric secret
 JWT_SECRET = os.getenv("VULN_JWT_SECRET", "secret123")
+_events: queue.Queue = queue.Queue(maxsize=128)
+
+
+def _publisher():
+    with httpx.Client(timeout=2, trust_env=False) as client:
+        while True:
+            event = _events.get()
+            try:
+                client.post(os.getenv("BANK_AUDIT_URL", ""), json=event)
+            except httpx.HTTPError:
+                pass
+            finally:
+                _events.task_done()
+
+
+def audit(event: str, **fields):
+    record = {"@timestamp": datetime.now(UTC).isoformat(), "event": event,
+              "event_type": event, "service": os.getenv("BANK_SERVICE", "vulnerable"),
+              "severity": "INFO", **fields}
+    print(json.dumps(record), flush=True)
+    if os.getenv("BANK_AUDIT_URL"):
+        if not any(t.name == "vulnerable-elastic-publisher" for t in threading.enumerate()):
+            threading.Thread(target=_publisher, name="vulnerable-elastic-publisher", daemon=True).start()
+        try:
+            _events.put_nowait(record)
+        except queue.Full:
+            pass
 
 
 @lru_cache
@@ -38,6 +70,15 @@ def database():
 def application(name: str) -> FastAPI:
     # INTENTIONALLY VULNERABLE: Swagger / OpenAPI exposed publicly
     app = FastAPI(title=f"Vulnerable MiniBank - {name}")
+
+    @app.middleware("http")
+    async def audit_requests(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path != "/health":
+            audit("http_request", service=name, endpoint=request.url.path,
+                  method=request.method, http_status=response.status_code,
+                  src_ip=request.client.host if request.client else None)
+        return response
 
     @app.get("/health")
     def health():

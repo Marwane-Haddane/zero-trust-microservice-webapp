@@ -1,38 +1,31 @@
-# Zero Trust Microservice Webapp
+# MiniBank comparison lab
 
-A university cybersecurity lab for a fictional bank. The application uses
-FastAPI services for authentication, accounts, and payments, PostgreSQL
-for the ledger, and Nginx for the HTTPS gateway and frontend.
+This repository has two application versions only:
 
-## Run locally
+- [`secured mini bank/`](secured%20mini%20bank/): secured implementation.
+- [`vulnerable mini bank/`](vulnerable%20mini%20bank/): intentionally vulnerable classroom baseline.
 
-Requires Docker Engine, Docker Compose, and OpenSSL.
+The repository root is for shared project documentation. The single Elasticsearch/Kibana stack is defined by `secured mini bank/compose.siem.yaml`; both apps can publish audit events to its `minibank-logs` index.
+
+## Start the shared SIEM and secured bank
 
 ```bash
+cd "secured mini bank"
 ./scripts/setup-lab.sh
-docker compose config --quiet
-docker compose up --build -d --wait
-curl --cacert secrets/ca.crt --resolve bank.lab.test:8443:127.0.0.1 https://bank.lab.test:8443/
+docker compose -f compose.yaml -f compose.siem.yaml -f compose.seccomp.yaml up --build -d --wait
 ```
 
-Use your normal authorized Docker workflow. For the browser, see the [setup
-guide](docs/setup.md) for the lab hostname, CA trust, and optional Windows
-SSH tunnel. The gateway defaults to loopback. Demo credentials and private
-keys are generated locally and ignored by Git.
+Kibana: <http://127.0.0.1:5601>. Start the vulnerable bank in another terminal:
 
-## Project guide
+```bash
+cd "vulnerable mini bank"
+docker compose up --build -d --wait
+```
 
-| Topic | Where to look |
-| --- | --- |
-| Architecture and request flows | [Architecture](docs/architecture.md) |
-| API code and shared image | [Services](services/) |
-| Database roles and tables | [Migrations](migrations/) |
-| Nginx and Docker | [Gateway](nginx/nginx.conf), [Compose](compose.yaml) |
-| Setup issues, evidence, and remediation | [Setup troubleshooting](docs/troubleshooting.md), [Security controls](docs/security-controls.md), [Demonstrations](docs/demonstrations.md) |
-| Test and deployment evidence | [Verification](docs/verification.md) |
-| Monitoring, YARA and DevSecOps | [Secured lab guide](secured%20mini%20bank/docs/yara-elastic.md), [Elastic Compose overlay](secured%20mini%20bank/compose.siem.yaml) |
-| French report outline | [Report notes](docs/report-notes.md) |
+The vulnerable Compose file joins the SIEM's `secured-minibank_siem` Docker
+network. Keep the SIEM running while either app is being demonstrated. Both
+apps have independent database volumes and separate browser ports. Do not bind
+the intentionally vulnerable app to a public interface.
 
-The current deployment target is Docker Compose. A future Kubernetes deployment
-can live under `k8s/`, with gateway-only ingress, isolated service networking,
-resource limits, and a separate migration job. Kubernetes manifests are planned.
+Use `docs/` for the project architecture and evidence notes. Per-version run
+instructions are in each app folder's README.

@@ -7,6 +7,11 @@ The French eight-page report is in [report-latex/](report-latex/), with editable
 
 For Alice's local demo login, run `./scripts/show-demo-login.sh` in a private terminal. To show CSRF protection, run `bash scripts/demo-checks.sh csrf`; it checks that a cross-origin payment request is rejected and leaves the source balance unchanged. The PostgreSQL database is stored in the Docker volume `secured-minibank_database`, not a `.db` file; inspect it with `docker volume ls` and use `bash scripts/demo-checks.sh permissions` for the service-role checks.
 
+This folder owns the shared Elasticsearch/Kibana stack. Start the SIEM here with
+`docker compose -f compose.yaml -f compose.siem.yaml up --build -d --wait`.
+The vulnerable app joins its SIEM network and sends its own audit events to the
+same `minibank-logs` index. Keep this stack running while comparing both apps.
+
 For an English 8–10 minute recording, use [the timed narration](docs/demo-script-english.md) and [recording preparation guide](docs/recording-guide.md). Terminal demonstrations use `bash scripts/demo-checks.sh` with the documented subcommands. Check [STATUS.md](STATUS.md) for completion limits before presenting the project.
 
 For screenshot timing and exact filenames that match the report placeholders,

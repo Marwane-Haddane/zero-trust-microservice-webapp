@@ -11,7 +11,8 @@ comparison with `../secured mini bank/` in an isolated university lab.
 
 This stack uses project name `vulnerable-minibank` and defaults to port `8081` on
 loopback (`127.0.0.1`), so it can run alongside `secured mini bank/` (`8443` / `8080`)
-without port or volume conflicts.
+without port or volume conflicts. It publishes request audit events to the shared
+Elasticsearch/Kibana stack owned by `secured mini bank/`; start that stack first.
 
 ```bash
 cd "vulnerable mini bank"

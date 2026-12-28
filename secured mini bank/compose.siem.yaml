@@ -24,6 +24,11 @@ services:
       BANK_SERVICE: accounts
       BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
     networks: [siem]
+  authentication:
+    environment:
+      BANK_SERVICE: authentication
+      BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
+    networks: [siem]
   payments:
     environment:
       BANK_ORIGIN: ${BANK_ORIGIN:-https://bank.lab.test:8443}
