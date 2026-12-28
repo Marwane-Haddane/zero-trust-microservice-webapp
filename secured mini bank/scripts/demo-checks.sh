@@ -39,7 +39,7 @@ case "${1:-status}" in
     done
     ;;
   csrf)
-    BANK_SECRETS="$PWD/secrets" "${PYTHON:-python3}" scripts/demo-csrf.py
+    BANK_SECRETS="$PWD/secrets" "${PYTHON:-python3}" scripts/demo-csrf.py "${2:-}"
     ;;
   devsecops)
     BANK_SIEM_RESULTS=1 PYTHON="${PYTHON:-python3}" bash scripts/run-devsecops.sh
