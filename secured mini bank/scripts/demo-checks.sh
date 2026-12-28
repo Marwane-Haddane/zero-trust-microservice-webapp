@@ -5,6 +5,12 @@ case "${1:-status}" in
   status)
     docker compose -f compose.yaml -f compose.siem.yaml -f compose.seccomp.yaml ps -a
     ;;
+  headers)
+    printf '=== HTTPS response headers (bank.lab.test:8443) ===\n'
+    curl -sSI --cacert secrets/ca.crt --resolve "bank.lab.test:8443:${BANK_BIND:-127.0.0.1}" https://bank.lab.test:8443/
+    printf '=== HTTP -> HTTPS redirect (:%s) ===\n' "${BANK_HTTP_PORT:-8080}"
+    curl -sSI "http://${BANK_BIND:-127.0.0.1}:${BANK_HTTP_PORT:-8080}/"
+    ;;
   hardening)
     for service in authentication accounts payments; do
       printf '\n%s\n' "$service"
@@ -20,13 +26,17 @@ case "${1:-status}" in
     BANK_INTEGRATION=1 BANK_SECRETS="$PWD/secrets" "${PYTHON:-python3}" -m pytest -q
     ;;
   monitoring)
-    docker compose -f ../siem/compose.yaml exec -T elasticsearch curl --fail --silent --show-error http://localhost:9200/minibank-logs/_count
-    printf '\n'
-    docker compose -f ../siem/compose.yaml exec -T elasticsearch curl --fail --silent --show-error http://localhost:9200/minibank-alerts/_count
-    printf '\n'
+    for idx in minibank-logs minibank-alerts minibank-yara minibank-devsecops; do
+      printf '%s: ' "$idx"
+      docker compose -f ../siem/compose.yaml exec -T elasticsearch curl --silent "http://localhost:9200/$idx/_count"
+      printf '\n'
+    done
     ;;
   csrf)
     BANK_SECRETS="$PWD/secrets" "${PYTHON:-python3}" scripts/demo-csrf.py
     ;;
-  *) printf 'Usage: %s {status|hardening|permissions|tests|monitoring|csrf}\n' "$0" >&2; exit 2 ;;
+  devsecops)
+    BANK_SIEM_RESULTS=1 PYTHON="${PYTHON:-python3}" bash scripts/run-devsecops.sh
+    ;;
+  *) printf 'Usage: %s {status|headers|hardening|permissions|tests|csrf|monitoring|devsecops}\n' "$0" >&2; exit 2 ;;
 esac
