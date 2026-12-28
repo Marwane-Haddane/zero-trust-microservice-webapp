@@ -1,32 +1,17 @@
-# Optional isolated classroom monitoring stack. See README before use.
+# Overlay connecting secured MiniBank API services to the shared ../siem stack.
+# Start ../siem first (or run ../scripts/start-all.sh).
+
 services:
-  alert_watcher:
-    image: secured-minibank-api:local
-    command: [python, /watch-alerts.py]
-    user: "10001:10001"
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
+  authentication:
     environment:
-      PYTHONDONTWRITEBYTECODE: "1"
-      PYTHONUNBUFFERED: "1"
-    volumes: ["./scripts/watch-alerts.py:/watch-alerts.py:ro"]
+      BANK_ORIGIN: ${BANK_ORIGIN:-https://bank.lab.test:8443}
+      BANK_SERVICE: authentication
+      BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
     networks: [siem]
-    mem_limit: 96m
-    pids_limit: 32
-    depends_on: [elasticsearch]
-    logging:
-      driver: json-file
-      options: {max-size: "5m", max-file: "2"}
   accounts:
     environment:
       BANK_ORIGIN: ${BANK_ORIGIN:-https://bank.lab.test:8443}
       BANK_SERVICE: accounts
-      BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
-    networks: [siem]
-  authentication:
-    environment:
-      BANK_SERVICE: authentication
       BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
     networks: [siem]
   payments:
@@ -35,42 +20,8 @@ services:
       BANK_SERVICE: payments
       BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
     networks: [siem]
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.10
-    environment:
-      discovery.type: single-node
-      xpack.security.enabled: "false"
-      ES_JAVA_OPTS: -Xms512m -Xmx512m
-      xpack.ml.enabled: "false"
-      cluster.routing.allocation.disk.watermark.low: 512mb
-      cluster.routing.allocation.disk.watermark.high: 384mb
-      cluster.routing.allocation.disk.watermark.flood_stage: 256mb
-    mem_limit: 1g
-    networks: [siem]
-    volumes: [elastic_data:/usr/share/elasticsearch/data]
-    logging:
-      driver: json-file
-      options: {max-size: "5m", max-file: "2"}
-  kibana:
-    image: docker.elastic.co/kibana/kibana:8.17.10
-    environment:
-      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
-      NODE_OPTIONS: --max-old-space-size=512
-      TELEMETRY_ENABLED: "false"
-      ELASTIC_APM_ACTIVE: "false"
-    ports: ["127.0.0.1:5601:5601"]
-    networks: [siem, monitoring_ui]
-    depends_on: [elasticsearch]
-    mem_limit: 1g
-    logging:
-      driver: json-file
-      options: {max-size: "5m", max-file: "2"}
+
 networks:
-  monitoring_ui:
-    ipam:
-      config:
-        - subnet: 10.77.100.0/24
   siem:
-    internal: true
-volumes:
-  elastic_data: {}
+    external: true
+    name: ${SIEM_NETWORK:-minibank-siem}

@@ -21,7 +21,8 @@ for event in events:
         raise SystemExit('Only approved security-check metadata is accepted')
     lines.extend([json.dumps({'index': {'_index': indexes[event['service']], '_id': event['event_id']}}),
                   json.dumps(event, ensure_ascii=True)])
-command = ['docker', 'compose', '-f', 'compose.yaml', '-f', 'compose.siem.yaml',
+siem_compose = ROOT.parent / 'siem' / 'compose.yaml'
+command = ['docker', 'compose', '-f', str(siem_compose),
            'exec', '-T', 'elasticsearch', 'curl', '--fail', '--silent', '--show-error',
            '-H', 'Content-Type: application/x-ndjson', '-X', 'POST',
            'http://localhost:9200/_bulk?refresh=wait_for', '--data-binary', '@-']

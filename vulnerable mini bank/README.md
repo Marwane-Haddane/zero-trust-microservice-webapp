@@ -11,12 +11,20 @@ comparison with `../secured mini bank/` in an isolated university lab.
 
 This stack uses project name `vulnerable-minibank` and defaults to port `8081` on
 loopback (`127.0.0.1`), so it can run alongside `secured mini bank/` (`8443` / `8080`)
-without port or volume conflicts. It publishes request audit events to the shared
-Elasticsearch/Kibana stack owned by `secured mini bank/`; start that stack first.
+without port or volume conflicts.
+
+Run standalone (without SIEM):
 
 ```bash
 cd "vulnerable mini bank"
 docker compose up --build -d --wait
+```
+
+Run connected to the shared `../siem/` stack (start `../siem/` first, or use `bash ../scripts/start-all.sh`):
+
+```bash
+cd "vulnerable mini bank"
+docker compose -f compose.yaml -f compose.siem.yaml up --build -d --wait
 ```
 
 Open `http://127.0.0.1:8081` (or bind to your lab host-only interface by setting

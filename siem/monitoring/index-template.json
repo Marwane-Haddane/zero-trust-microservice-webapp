@@ -15,6 +15,9 @@
         "@timestamp": {
           "type": "date"
         },
+        "app": {
+          "type": "keyword"
+        },
         "event_type": {
           "type": "keyword"
         },
@@ -22,6 +25,9 @@
           "type": "keyword"
         },
         "severity": {
+          "type": "keyword"
+        },
+        "method": {
           "type": "keyword"
         },
         "http_status": {

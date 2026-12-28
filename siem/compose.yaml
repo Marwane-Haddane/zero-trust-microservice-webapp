@@ -1,0 +1,71 @@
+name: minibank-siem
+
+# Shared Elasticsearch + Kibana SIEM stack for BOTH MiniBank versions:
+# - secured mini bank/   (tags events with app="secured", service="authentication|accounts|payments")
+# - vulnerable mini bank/ (tags events with app="vulnerable", service="vulnerable-authentication|vulnerable-accounts|vulnerable-payments")
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.10
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      xpack.ml.enabled: "false"
+      cluster.routing.allocation.disk.watermark.low: 512mb
+      cluster.routing.allocation.disk.watermark.high: 384mb
+      cluster.routing.allocation.disk.watermark.flood_stage: 256mb
+    mem_limit: 1g
+    networks: [siem]
+    volumes: [elastic_data:/usr/share/elasticsearch/data]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.10
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      NODE_OPTIONS: --max-old-space-size=512
+      TELEMETRY_ENABLED: "false"
+      ELASTIC_APM_ACTIVE: "false"
+    ports:
+      - "${KIBANA_BIND:-127.0.0.1}:5601:5601"
+    networks: [siem, monitoring_ui]
+    depends_on: [elasticsearch]
+    mem_limit: 1g
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
+
+  alert_watcher:
+    image: minibank-siem-watcher:local
+    build:
+      context: .
+      dockerfile: Dockerfile.watcher
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    networks: [siem]
+    mem_limit: 96m
+    pids_limit: 32
+    depends_on: [elasticsearch]
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
+
+networks:
+  monitoring_ui:
+    ipam:
+      config:
+        - subnet: 10.77.100.0/24
+  siem:
+    name: minibank-siem
+    internal: true
+
+volumes:
+  elastic_data: {}

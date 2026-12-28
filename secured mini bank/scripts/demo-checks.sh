@@ -20,9 +20,9 @@ case "${1:-status}" in
     BANK_INTEGRATION=1 BANK_SECRETS="$PWD/secrets" "${PYTHON:-python3}" -m pytest -q
     ;;
   monitoring)
-    docker compose -f compose.yaml -f compose.siem.yaml exec -T elasticsearch curl --fail --silent --show-error http://localhost:9200/minibank-logs/_count
+    docker compose -f ../siem/compose.yaml exec -T elasticsearch curl --fail --silent --show-error http://localhost:9200/minibank-logs/_count
     printf '\n'
-    docker compose -f compose.yaml -f compose.siem.yaml exec -T elasticsearch curl --fail --silent --show-error http://localhost:9200/minibank-alerts/_count
+    docker compose -f ../siem/compose.yaml exec -T elasticsearch curl --fail --silent --show-error http://localhost:9200/minibank-alerts/_count
     printf '\n'
     ;;
   csrf)

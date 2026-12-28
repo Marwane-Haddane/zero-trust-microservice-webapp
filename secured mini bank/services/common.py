@@ -107,6 +107,7 @@ def database(role):
 
 def audit(event, **fields):
     record = {"@timestamp": datetime.now(UTC).isoformat(),
+              "app": "secured",
               "event_type": event, "event": event,
               "severity": "CRITICAL" if event == "caller_locked" else "INFO",
               "caller_sub": None, "caller_role": None, "src_ip": None,

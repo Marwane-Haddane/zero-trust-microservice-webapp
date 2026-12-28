@@ -6,6 +6,9 @@ name: vulnerable-minibank
 # - Containers run as root with writable rootfs and default capabilities
 # - Single shared PostgreSQL superuser credential across all services
 # - Plain HTTP on port 8081 (no TLS)
+#
+# To also forward logs to the shared ../siem stack, combine with compose.siem.yaml:
+#   docker compose -f compose.yaml -f compose.siem.yaml up --build -d --wait
 
 x-api: &api
   image: vulnerable-minibank-api:local
@@ -19,7 +22,6 @@ x-api: &api
     DB_USER: postgres
     DB_PASSWORD: ${VULN_DB_PASSWORD:-postgres}
     VULN_JWT_SECRET: ${VULN_JWT_SECRET:-secret123}
-    BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
   healthcheck:
     test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"]
     interval: 10s
@@ -27,7 +29,7 @@ x-api: &api
     retries: 5
   depends_on:
     migrate: {condition: service_completed_successfully}
-  networks: [bank_net, siem]
+  networks: [bank_net]
 
 services:
   db:
@@ -48,7 +50,6 @@ services:
   migrate:
     <<: *api
     command: [python, -m, migrations.run]
-    networks: [bank_net]
     healthcheck: {disable: true}
     depends_on:
       db: {condition: service_healthy}
@@ -85,9 +86,6 @@ services:
 
 networks:
   bank_net: {}
-  siem:
-    external: true
-    name: ${SIEM_NETWORK:-secured-minibank_siem}
 
 volumes:
   vuln_database: {}

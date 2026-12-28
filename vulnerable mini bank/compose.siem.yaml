@@ -1,0 +1,21 @@
+# Overlay connecting vulnerable MiniBank API services to the shared ../siem stack.
+# Start ../siem first (or run ../scripts/start-all.sh).
+
+services:
+  authentication:
+    environment:
+      BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
+    networks: [siem]
+  accounts:
+    environment:
+      BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
+    networks: [siem]
+  payments:
+    environment:
+      BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
+    networks: [siem]
+
+networks:
+  siem:
+    external: true
+    name: ${SIEM_NETWORK:-minibank-siem}
