@@ -173,6 +173,14 @@ def session(request: Request):
 
 
 def same_origin(request: Request):
-    if request.headers.get("origin") != os.environ["BANK_ORIGIN"]:
-        audit("origin_denied")
+    origin = request.headers.get("origin")
+    if origin != os.environ["BANK_ORIGIN"]:
+        audit(
+            "origin_denied",
+            severity="HIGH",
+            endpoint=request.url.path,
+            http_status=403,
+            src_ip=request.client.host if request.client else None,
+            reason=f"Origin mismatch: {origin or 'missing'}",
+        )
         raise HTTPException(403, "Origin denied")
