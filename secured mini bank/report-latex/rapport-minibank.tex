@@ -27,11 +27,17 @@
 % Hauteur fixe : remplacer une zone par une capture ne modifie pas sa taille.
 \newcommand{\capture}[4]{%
  \par\smallskip\begingroup\centering
- \fcolorbox{accent!50}{light}{%
-  \begin{minipage}[c][\dimexpr#2-2\fboxsep-2\fboxrule\relax][c]{0.93\linewidth}
-   \centering\small\textbf{Capture à insérer}\par
-   \texttt{\detokenize{#1}}\par\smallskip #3
-  \end{minipage}}%
+ \IfFileExists{captures/#1}{%
+  \begin{minipage}[c][#2][c]{0.96\linewidth}\centering
+  \includegraphics[width=\linewidth,height=#2,keepaspectratio]{captures/#1}
+  \end{minipage}%
+ }{%
+  \fcolorbox{accent!50}{light}{%
+   \begin{minipage}[c][\dimexpr#2-2\fboxsep-2\fboxrule\relax][c]{0.93\linewidth}
+    \centering\small\textbf{Capture à insérer}\par
+    \texttt{\detokenize{#1}}\par\smallskip #3
+   \end{minipage}}%
+ }%
  \captionof{figure}{#4}\par\endgroup\smallskip
 }
 \newcommand{\commande}[1]{\par\smallskip{\small\ttfamily\detokenize{#1}}\par\smallskip}
@@ -177,7 +183,7 @@ modifie le registre dans une transaction SQL. La base n'est pas publiée sur
 l'hôte. Les ports web sont liés à \texttt{127.0.0.1} : ils ne prouvent donc pas
 un accès direct depuis Kali.
 
-\capture{01-deploiement.png}{52mm}{Insérer une capture de l'état des services Docker Compose.}{Déploiement Docker Compose : capture à insérer.}
+\capture{01-deploiement.png}{52mm}{}{Inventaire Docker collecté : restitution documentaire de la sortie réelle ; original conservé.}
 
 Le sous-réseau Docker de Kibana chevauchait le réseau du laboratoire. Il a été
 déplacé vers \texttt{10.77.100.0/24}, sans publier Elasticsearch. Le mode NAT

@@ -28,6 +28,9 @@ describe this as an executed before/after exploit demonstration.
 
 ## Five-minute screen and narration script
 
+For screenshot timing, exact PNG filenames and save locations matching the
+report, use [`screenshots-five-minute.md`](screenshots-five-minute.md).
+
 | Time | Show / action | Suggested narration |
 | --- | --- | --- |
 | 0:00–0:30 | Project folders and architecture | “MiniBank is a fictional banking lab. This recording demonstrates the secured implementation. The adjacent baseline folder describes the risk of trusting network location, but contains no executed exploit proof.” |

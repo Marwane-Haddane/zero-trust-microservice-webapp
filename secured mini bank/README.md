@@ -7,6 +7,9 @@ The French eight-page report is in [report-latex/](report-latex/), with editable
 
 For an English 8–10 minute recording, use [the timed narration](docs/demo-script-english.md) and [recording preparation guide](docs/recording-guide.md). Terminal demonstrations use `bash scripts/demo-checks.sh` with the documented subcommands. Check [STATUS.md](STATUS.md) for completion limits before presenting the project.
 
+For screenshot timing and exact filenames that match the report placeholders,
+use [the five-minute screenshot checklist](docs/screenshots-five-minute.md).
+
 This is a separate copy of the existing secured application and its current changes. From this directory, run `./scripts/setup-lab.sh` to create its own local secrets, then `docker compose up --build -d --wait`. Its Compose project and database volume are separate from the parent application's. Both gateways default to the same host ports, so stop the other stack or set `BANK_BIND`, `BANK_HTTP_PORT`, and `BANK_ORIGIN` appropriately before running both.
 
 This copy and the parent application are independent; changes to one do not automatically update the other. The service JWTs currently use a shared signing secret and HTTP on an isolated network; they do not provide encryption or replay protection.

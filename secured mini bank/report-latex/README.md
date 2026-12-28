@@ -26,7 +26,9 @@ dans la source : aucun outil BibTeX n'est nécessaire.
 
 Pour chaque figure, enregistrer la capture dans `captures/` avec le nom indiqué
 dans CAPTURES.md, puis recompiler. La source remplace automatiquement le cadre
-bleu par l'image. Les hauteurs sont fixes et l'image conserve ses proportions.
+par l'image si le PNG portant le nom attendu existe ; sinon le placeholder reste
+visible. Les hauteurs sont fixes et l'image conserve ses proportions. La liste
+ordonnée selon le script de cinq minutes est dans `../docs/screenshots-five-minute.md`.
 Recadrer les bordures inutiles pour préserver la lisibilité : une image contenant
 un écran entier peut devenir illisible une fois réduite.
 
