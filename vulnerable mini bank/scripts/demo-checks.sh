@@ -16,9 +16,12 @@ case "${1:-status}" in
   headers)
     curl -sSI "http://${VULN_BIND:-127.0.0.1}:${VULN_HTTP_PORT:-8081}/"
     ;;
+  devsecops)
+    BANK_SIEM_RESULTS=1 PYTHON="${PYTHON:-python3}" bash scripts/run-devsecops.sh || true
+    ;;
   reset)
     docker compose down -v
     docker compose -f compose.yaml -f compose.siem.yaml up --build -d --wait
     ;;
-  *) printf 'Usage: %s {status|hardening|headers|reset}\n' "$0" >&2; exit 2 ;;
+  *) printf 'Usage: %s {status|hardening|headers|devsecops|reset}\n' "$0" >&2; exit 2 ;;
 esac
