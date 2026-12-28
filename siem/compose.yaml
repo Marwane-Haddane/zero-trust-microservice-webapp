@@ -62,7 +62,7 @@ networks:
   monitoring_ui:
     ipam:
       config:
-        - subnet: 10.77.100.0/24
+        - subnet: 10.77.200.0/24
   siem:
     name: minibank-siem
     internal: true
