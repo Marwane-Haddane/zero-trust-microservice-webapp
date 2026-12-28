@@ -7,6 +7,13 @@ The French eight-page report is in [report-latex/](report-latex/), with editable
 
 For Alice's local demo login, run `./scripts/show-demo-login.sh` in a private terminal. To show CSRF protection, run `bash scripts/demo-checks.sh csrf`; it checks that a cross-origin payment request is rejected and leaves the source balance unchanged. The PostgreSQL database is stored in the Docker volume `secured-minibank_database`, not a `.db` file; inspect it with `docker volume ls` and use `bash scripts/demo-checks.sh permissions` for the service-role checks.
 
+For an explicit authenticated demo transfer, provide the recipient UUID and
+integer cents:
+
+```bash
+bash scripts/demo-checks.sh transfer 20000000-0000-4000-8000-000000000002 2500
+```
+
 The shared Elasticsearch/Kibana stack lives in [`../siem/`](../siem/). Start the
 SIEM first (or run `bash ../scripts/start-all.sh` from the repository root), then
 attach this stack with `docker compose -f compose.yaml -f compose.siem.yaml -f compose.seccomp.yaml up --build -d --wait`.

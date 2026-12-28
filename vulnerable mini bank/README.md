@@ -35,6 +35,16 @@ Demo accounts initialized by `migrations/run.py`:
 - `bob` / `bob123` (`20000000-0000-4000-8000-000000000002`, \$1,000.00)
 - `admin` / `admin123`
 
+To make an explicit, authenticated lab transfer from Alice's account, provide
+the destination UUID and amount in integer cents:
+
+```bash
+bash scripts/demo-checks.sh transfer 20000000-0000-4000-8000-000000000002 2500
+```
+
+This sends a normal POST request with Alice's session. The `csrf` command remains
+read-only and only audits the vulnerable route and protections.
+
 To reset the vulnerable database to its initial balances:
 
 ```bash

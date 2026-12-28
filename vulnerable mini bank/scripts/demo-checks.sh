@@ -47,6 +47,22 @@ with database().connect() as conn:
 '
     done
     ;;
+  transfer)
+    destination=${2:?Usage: $0 transfer DESTINATION_UUID CENTS}
+    cents=${3:?Usage: $0 transfer DESTINATION_UUID CENTS}
+    [[ "$destination" =~ ^[0-9a-fA-F-]{36}$ && "$cents" =~ ^[1-9][0-9]*$ ]] || {
+      printf 'Destination must be a UUID and cents must be a positive integer.\n' >&2
+      exit 2
+    }
+    cookie_file=$(mktemp)
+    trap 'rm -f "$cookie_file"' EXIT
+    curl --fail-with-body --silent --show-error -c "$cookie_file" -X POST "$BASE_URL/api/login" \
+      -H 'Content-Type: application/json' -d '{"username":"alice","password":"alice123"}' >/dev/null
+    curl --fail-with-body --silent --show-error -b "$cookie_file" -X POST "$BASE_URL/api/payments" \
+      -H 'Content-Type: application/json' \
+      -d "{\"source\":\"20000000-0000-4000-8000-000000000001\",\"destination\":\"$destination\",\"cents\":$cents}"
+    printf '\nAuthorized transfer submitted: %s cents to %s\n' "$cents" "$destination"
+    ;;
   csrf)
     printf '=== CSRF defense configuration audit (vulnerable baseline, read-only) ===\n'
     docker compose exec -T payments python -c '
@@ -84,7 +100,7 @@ print("Compare with secured mini bank: POST-only /api/payments + Origin check (H
     docker compose down -v
     docker compose -f compose.yaml -f compose.siem.yaml up --build -d --wait
     ;;
-  *) printf 'Usage: %s {status|headers|cookies|hardening|permissions|csrf [target-account]|devsecops|monitoring|reset}\n' "$0" >&2; exit 2 ;;
+  *) printf 'Usage: %s {status|headers|cookies|hardening|permissions|transfer DESTINATION_UUID CENTS|csrf [target-account]|devsecops|monitoring|reset}\n' "$0" >&2; exit 2 ;;
 esac
 
 
