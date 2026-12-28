@@ -7,7 +7,7 @@ Weaknesses demonstrated vs. secured mini bank:
 - No Origin / CSRF validation
 - No service-to-service JWT verification
 - OpenAPI / Swagger docs exposed
-- Plaintext stderr/stdout logging with no structured security audit
+- Basic HTTP request logs forwarded to the shared Elastic SIEM for comparison
 """
 import json
 import os
@@ -25,14 +25,16 @@ COOKIE = "bank_session"
 # INTENTIONALLY VULNERABLE: hardcoded weak symmetric secret
 JWT_SECRET = os.getenv("VULN_JWT_SECRET", "secret123")
 _events: queue.Queue = queue.Queue(maxsize=128)
+_publisher_started = False
+_publisher_lock = threading.Lock()
 
 
-def _publisher():
+def _publisher(url: str):
     with httpx.Client(timeout=2, trust_env=False) as client:
         while True:
             event = _events.get()
             try:
-                client.post(os.getenv("BANK_AUDIT_URL", ""), json=event)
+                client.post(url, json=event)
             except httpx.HTTPError:
                 pass
             finally:
@@ -40,13 +42,28 @@ def _publisher():
 
 
 def audit(event: str, **fields):
-    record = {"@timestamp": datetime.now(UTC).isoformat(), "event": event,
-              "event_type": event, "service": os.getenv("BANK_SERVICE", "vulnerable"),
-              "severity": "INFO", **fields}
+    global _publisher_started
+    record = {
+        "@timestamp": datetime.now(UTC).isoformat(),
+        "event": event,
+        "event_type": event,
+        "app": "vulnerable",
+        "service": os.getenv("BANK_SERVICE", "vulnerable"),
+        "severity": "INFO",
+        **fields,
+    }
     print(json.dumps(record), flush=True)
-    if os.getenv("BANK_AUDIT_URL"):
-        if not any(t.name == "vulnerable-elastic-publisher" for t in threading.enumerate()):
-            threading.Thread(target=_publisher, name="vulnerable-elastic-publisher", daemon=True).start()
+    url = os.getenv("BANK_AUDIT_URL")
+    if url:
+        with _publisher_lock:
+            if not _publisher_started:
+                threading.Thread(
+                    target=_publisher,
+                    args=(url,),
+                    name="vulnerable-elastic-publisher",
+                    daemon=True,
+                ).start()
+                _publisher_started = True
         try:
             _events.put_nowait(record)
         except queue.Full:
@@ -75,9 +92,14 @@ def application(name: str) -> FastAPI:
     async def audit_requests(request: Request, call_next):
         response = await call_next(request)
         if request.url.path != "/health":
-            audit("http_request", service=name, endpoint=request.url.path,
-                  method=request.method, http_status=response.status_code,
-                  src_ip=request.client.host if request.client else None)
+            audit(
+                "http_request",
+                service=f"vulnerable-{name}",
+                endpoint=request.url.path,
+                method=request.method,
+                http_status=response.status_code,
+                src_ip=request.client.host if request.client else None,
+            )
         return response
 
     @app.get("/health")

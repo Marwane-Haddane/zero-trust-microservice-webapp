@@ -19,7 +19,6 @@ x-api: &api
     DB_USER: postgres
     DB_PASSWORD: ${VULN_DB_PASSWORD:-postgres}
     VULN_JWT_SECRET: ${VULN_JWT_SECRET:-secret123}
-    BANK_SERVICE: vulnerable-${SERVICE_NAME:-minibank}
     BANK_AUDIT_URL: http://elasticsearch:9200/minibank-logs/_doc
   healthcheck:
     test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"]
@@ -28,7 +27,7 @@ x-api: &api
     retries: 5
   depends_on:
     migrate: {condition: service_completed_successfully}
-  networks: [bank_net]
+  networks: [bank_net, siem]
 
 services:
   db:
@@ -39,7 +38,7 @@ services:
       POSTGRES_PASSWORD: ${VULN_DB_PASSWORD:-postgres}
     volumes:
       - vuln_database:/var/lib/postgresql
-    networks: [bank_net, siem]
+    networks: [bank_net]
     healthcheck:
       test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U postgres -d bank"]
       interval: 5s
@@ -49,6 +48,7 @@ services:
   migrate:
     <<: *api
     command: [python, -m, migrations.run]
+    networks: [bank_net]
     healthcheck: {disable: true}
     depends_on:
       db: {condition: service_healthy}
