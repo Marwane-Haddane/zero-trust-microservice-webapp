@@ -1,0 +1,19 @@
+#include <tunables/global>
+profile minibank-api flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+  network inet stream,
+  network inet6 stream,
+  network inet dgram,
+  network inet6 dgram,
+  signal (receive),
+  signal (send) peer=minibank-api,
+  /** r,
+  /** ix,
+  /tmp/ rw,
+  /tmp/** rwk,
+  /dev/null rw,
+  /dev/urandom r,
+  /dev/random r,
+  deny /app/** wkl,
+  deny /run/bank/** wkl,
+}

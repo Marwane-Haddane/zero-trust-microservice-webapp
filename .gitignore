@@ -25,3 +25,12 @@ dumps/
 
 # Local setup artifacts and machine inventory
 /docs/setup/
+
+# Local test and report artifacts
+.hypothesis/
+*.zip
+*.log
+Project5_MiniBank_ZeroTrust_Plan.pdf
+secured mini bank/output/
+secured mini bank/reports/**/*.jsonl
+secured mini bank/reports/devsecops-elastic-verification.txt

@@ -1,10 +1,9 @@
-import secrets
 from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy import text
 
-from services.common import application, audit, database, secret, session
+from services.common import application, audit, database, session, verify_service_token
 
 app = application("accounts", "bank_accounts")
 
@@ -43,10 +42,7 @@ def admin(claims=Depends(session)):
 
 @app.get("/internal/ownership/{account_id}/{owner_id}")
 def ownership(account_id: UUID, owner_id: UUID, authorization: str = Header(default="")):
-    expected = ("Bearer " + secret("payments.service")).encode()
-    if not secrets.compare_digest(authorization.encode(), expected):
-        audit("service_auth_denied", service="accounts")
-        raise HTTPException(401, "Service authentication required")
+    verify_service_token(authorization)
     with database("bank_accounts").connect() as connection:
         exists = connection.scalar(text("""
             SELECT EXISTS(SELECT 1 FROM bank.accounts WHERE id = :id AND owner_id = :owner)

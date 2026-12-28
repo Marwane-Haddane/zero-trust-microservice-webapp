@@ -1,0 +1,412 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{iftex}
+\ifPDFTeX\usepackage[utf8]{inputenc}\fi
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=18mm,headheight=14pt,footskip=10mm]{geometry}
+\usepackage{graphicx,xcolor,booktabs,tabularx,array}
+\usepackage{caption,fancyhdr,hyperref,microtype}
+\captionsetup{hypcap=false}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black,
+ pdftitle={MiniBank -- architecture, résultats et limites},pdfauthor={Marwane Haddane}}
+\definecolor{accent}{HTML}{174A70}
+\definecolor{light}{HTML}{EDF3F8}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{accent}{MiniBank / Microservices et Zero Trust}}
+\fancyhead[R]{\small Rapport technique}
+\fancyfoot[L]{\footnotesize Laboratoire pédagogique -- données fictives}
+\fancyfoot[R]{\thepage/8}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{5pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\titrepage}[2]{\section*{\textcolor{accent}{#1}}\textit{#2}\par\medskip}
+% Hauteur fixe : remplacer une zone par une capture ne modifie pas sa taille.
+\newcommand{\capture}[4]{%
+ \par\smallskip\begingroup\centering
+ \fcolorbox{accent!50}{light}{%
+  \begin{minipage}[c][\dimexpr#2-2\fboxsep-2\fboxrule\relax][c]{0.93\linewidth}
+   \centering\small\textbf{Capture à insérer}\par
+   \texttt{\detokenize{#1}}\par\smallskip #3
+  \end{minipage}}%
+ \captionof{figure}{#4}\par\endgroup\smallskip
+}
+\newcommand{\commande}[1]{\par\smallskip{\small\ttfamily\detokenize{#1}}\par\smallskip}
+\begin{document}
+
+% ============================= PAGE 1 =============================
+\begin{center}
+ {\Large\bfseries\textcolor{accent}{MiniBank}}\\[3mm]
+ {\large Sécurisation d'une application bancaire à microservices}\\[2mm]
+ {\normalsize Architecture, résultats expérimentaux et perspectives}\\[3mm]
+ Marwane Haddane \quad -- \quad Année universitaire 2026--2027
+\end{center}
+\titrepage{Résumé / Abstract}{Objet du rapport et périmètre de la réalisation}
+
+La décomposition d'une application en microservices multiplie les échanges entre
+composants et les décisions de contrôle d'accès. L'appartenance à un réseau privé
+ne suffit pas à établir l'identité d'un appelant. MiniBank étudie ce problème à
+travers un laboratoire bancaire fictif associant une interface web, une passerelle
+HTTPS, trois services FastAPI et une base PostgreSQL. La démarche applique des
+contrôles explicites sur les sessions utilisateur, les rôles, la propriété des
+comptes et un appel interne entre services.
+
+La réalisation combine des sessions signées, des JWT de service de courte durée,
+des requêtes SQL paramétrées, des transactions atomiques et un durcissement des
+conteneurs. Une chaîne de supervision transmet des événements JSON vers
+Elasticsearch et présente les résultats dans Kibana. Un détecteur léger produit
+une alerte à partir d'un seuil d'échecs d'authentification. La vérification associe
+tests fonctionnels, tests de propriétés, analyse statique, audit des dépendances
+et observation du déploiement.
+
+Une séance initiale a produit 33 tests réussis avec intégration. Une collecte
+plus récente a donné 32 réussites et un échec de lecture à cinq secondes ;
+la reprise ciblée de ce test a réussi sans modification du délai.
+Trois vérifications de privilèges PostgreSQL, ignorées dans cette exécution depuis
+l'hôte, ont été réalisées séparément dans les conteneurs concernés. Les contrôles
+DevSecOps ont également abouti. Dix documents d'audit et au moins une alerte ont
+été observés dans Elasticsearch ; des objets de visualisation ont été importés
+dans Kibana. Ces valeurs décrivent une séance de validation, pas une mesure de
+performance ni un volume garanti pour les séances suivantes.
+
+Le projet reste un prototype pédagogique. Le profil AppArmor personnalisé n'a
+pas encore été validé en exécution. Le répertoire de référence vulnérable contient
+une analyse conceptuelle, sans application vulnérable exécutable ni preuve
+expérimentale d'exploitation. Le rapport distingue ainsi les contrôles réalisés,
+les observations disponibles et les objectifs encore ouverts.
+
+\textbf{Mots-clés :} Zero Trust ; microservices ; FastAPI ; JWT ; PostgreSQL ;
+Docker Compose ; journalisation ; Elasticsearch ; Kibana.
+
+\subsection*{Lecture et méthode}
+Le document comporte huit pages, page de présentation et références comprises.
+L'introduction et l'état de l'art occupent la page 2, l'architecture les pages
+3--4, les résultats les pages 5--6, les limites la page 7 et les perspectives la
+page 8. Les figures distinguent schémas de configuration, restitutions de sorties réelles
+et emplacements d'interfaces encore non capturées. Les sorties brutes et les
+résultats défavorables sont conservés dans le dossier de preuves.
+
+\textbf{Capture sur cette page :} aucune. Le résumé doit rester une synthèse
+autonome. Les preuves visuelles sont réservées aux parties techniques.
+\newpage
+
+% ============================= PAGE 2 =============================
+\titrepage{1. Introduction et état de l'art}{Passer de la confiance réseau à des décisions d'accès explicites}
+
+\subsection*{1.1 Contexte et problématique}
+Une application bancaire, même fictive, doit préserver la confidentialité des
+sessions, l'intégrité des soldes et la traçabilité des opérations. Avec des
+microservices, la séparation des processus améliore la modularité, mais introduit
+plusieurs frontières : navigateur--passerelle, passerelle--API, API--API et
+services--base de données. Une erreur d'autorisation sur l'une de ces frontières
+peut remettre en cause les garanties de l'ensemble.
+
+La question étudiée est la suivante : \emph{comment rendre vérifiables les
+décisions d'accès d'un laboratoire bancaire sans considérer le réseau interne
+comme une preuve d'identité ?} Le travail porte sur une architecture limitée,
+déployable avec Docker Compose, plutôt que sur une infrastructure bancaire de
+production. Les comptes, utilisateurs et transactions sont fictifs.
+
+\subsection*{1.2 Références et positionnement}
+Le NIST SP 800-207 présente le Zero Trust comme une approche dans laquelle la
+localisation réseau n'accorde pas, à elle seule, une confiance implicite à un
+utilisateur ou à un équipement \cite{nist}. MiniBank en retient une application
+restreinte : vérifier l'identité et l'autorité de l'appelant aux frontières
+pertinentes. Le laboratoire ne constitue pas une mise en \oe{}uvre exhaustive du
+modèle d'entreprise décrit par le NIST.
+
+La RFC 7519 définit les JWT comme un format de transport de déclarations
+\cite{jwt}. Dans ce projet, des jetons signés portent une identité, un rôle et une
+expiration. Leur présence ne remplace ni l'autorisation métier ni le chiffrement
+du canal. Les paramètres effectivement requis sont définis par le vérificateur
+de l'application.
+
+La catégorie A09 de l'OWASP Top 10:2021 traite les défaillances de journalisation
+et de supervision \cite{owasp}. Elle motive ici la collecte structurée des refus
+d'accès et des opérations utiles à l'analyse. La supervision complète les
+contrôles préventifs ; un événement visible dans Kibana ne démontre pas, à lui
+seul, que toute attaque est détectable.
+
+\subsection*{1.3 Choix de conception}
+\begin{tabularx}{\linewidth}{@{}p{35mm}YY@{}}
+\toprule
+Approche & Apport retenu & Limite à conserver à l'esprit\\\midrule
+Isolation réseau & Réduction des communications possibles & Ne prouve pas l'identité de l'appelant.\\
+JWT et autorisations & Décisions explicites à la réception & Dépend des clés, des rôles et de l'expiration.\\
+Transaction SQL & Cohérence des opérations financières & Nécessite des contrôles métier sous verrou.\\
+Supervision & Visibilité et alerte sur événements & Dépend de la collecte, des seuils et de la conservation.\\
+\bottomrule
+\end{tabularx}
+
+\subsection*{1.4 Contribution et critères d'évaluation}
+L'apport principal est l'association de contrôles applicatifs, de restrictions
+Linux et de preuves reproductibles dans un même laboratoire. Les critères
+observés sont les réponses attendues des API, la conservation de la monnaie dans
+les tests de propriétés, les privilèges effectifs des services et la réception
+d'événements par la supervision. Aucune conclusion statistique sur le débit,
+la latence ou le taux de détection n'est déduite de ces essais.
+
+\textbf{Capture sur cette page :} aucune capture d'un site documentaire n'est
+nécessaire. Les références bibliographiques sont plus adaptées à l'état de l'art.
+\newpage
+
+% ============================= PAGE 3 =============================
+\titrepage{2. Architecture du système}{2.1 Machines du laboratoire et connexions réseau}
+
+Le laboratoire prévoit une VM Kali Linux, déclarée comme client de test, et une
+VM Ubuntu hébergeant MiniBank. L'inventaire Ubuntu confirme
+\texttt{enp0s3=10.0.2.15/24}, avec une route par \texttt{10.0.2.2}.
+Le réseau interne déclaré est \texttt{192.168.100.0/24} : Kali est annoncé
+en \texttt{192.168.100.10}, Ubuntu est maintenant configuré en
+\texttt{192.168.100.20/24} sur \texttt{enp0s8}. La route vise cette interface,
+mais trois requêtes ICMP vers Kali ont échoué : la connectivité reste non vérifiée.
+
+\begin{center}
+\includegraphics[width=\linewidth,height=65mm,keepaspectratio]{schemas/architecture-deux-vm.png}
+\captionof{figure}{Deux VM du laboratoire ; trait pointillé pour la liaison Kali--Ubuntu non vérifiée.}
+\end{center}
+
+\subsection*{2.2 Services et exposition}
+Dans Ubuntu, Nginx termine TLS et distribue les requêtes vers Authentication,
+Accounts et Payments. Les services utilisent des réseaux Compose et des rôles
+PostgreSQL distincts. Payments vérifie la propriété auprès d'Accounts puis
+modifie le registre dans une transaction SQL. La base n'est pas publiée sur
+l'hôte. Les ports web sont liés à \texttt{127.0.0.1} : ils ne prouvent donc pas
+un accès direct depuis Kali.
+
+\capture{01-deploiement.png}{52mm}{Insérer une capture de l'état des services Docker Compose.}{Déploiement Docker Compose : capture à insérer.}
+
+Le sous-réseau Docker de Kibana chevauchait le réseau du laboratoire. Il a été
+déplacé vers \texttt{10.77.100.0/24}, sans publier Elasticsearch. Le mode NAT
+et sa route par défaut sont conservés. Aucun tunnel Kali ni accès applicatif
+inter-VM n'a encore été vérifié. Cette frontière est distincte
+des réseaux Docker internes, déjà déployés. Le conteneur de migration en
+\texttt{Exited (0)} correspond à un traitement initial terminé normalement.
+\newpage
+
+% ============================= PAGE 4 =============================
+\titrepage{2. Architecture du système (suite)}{2.3 Identités, contrôles métier et protection des transactions}
+
+\subsection*{Sessions utilisateur et identité des services}
+L'authentification utilisateur repose sur Argon2 et une session JWT RS256 de
+quinze minutes, transmise dans un cookie \texttt{Secure}, \texttt{HttpOnly} et
+\texttt{SameSite=Strict}. Les services vérifient les déclarations requises ; les
+opérations sensibles combinent session valide, rôle et vérification de propriété.
+Un contrôle d'origine est appliqué aux opérations navigateur prévues à cet effet.
+
+Pour son appel interne de propriété de compte, Payments signe un JWT HS256
+avec un secret dédié. Accounts exige une signature valide, l'émetteur et
+l'audience attendus, le sujet \texttt{payments}, le rôle
+\texttt{payments-service}, un identifiant de jeton et une durée positive ne
+dépassant pas 60 secondes. Les déclarations validées sont retournées sous une
+forme immuable. L'identifiant \texttt{jti} n'est pas associé à un cache anti-rejeu.
+
+\begin{tabularx}{\linewidth}{@{}p{48mm}Y@{}}
+\toprule
+Situation & Comportement attendu et contrôlé\\\midrule
+Session ou jeton invalide & Refus HTTP 401 sur les routes protégées concernées.\\
+Rôle de service non autorisé & Refus HTTP 403 dans le vérificateur de service.\\
+Cinq jetons de service invalides & Le cinquième échec reste un 401 ; les requêtes suivantes sont temporairement bloquées par un 429.\\
+Accès au compte d'un autre client & Refus d'accès selon la politique de propriété.\\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Modèle financier et cohérence}
+La classe \texttt{Compte} travaille en centimes entiers et refuse notamment les
+booléens, les flottants et les soldes négatifs. Pendant un transfert, les lignes
+de comptes sont verrouillées dans un ordre stable. La propriété de la source et
+les fonds disponibles sont vérifiés avant la mise à jour atomique des deux
+soldes et de l'historique. Ce choix conserve une transaction locale au lieu
+d'introduire deux appels HTTP séparés de débit puis de crédit.
+
+\capture{02-virement-interface.png}{48mm}{Dans l'interface, se connecter avec un compte fictif et effectuer un virement de 0,01 USD. Cadrer le solde et l'historique après succès. Ne pas montrer le mot de passe ou un cookie.}{Virement légitime et historique dans l'interface MiniBank.}
+
+Le verrouillage anti-échecs est borné en mémoire, associé à l'adresse directe
+du pair et local à un processus. Une session navigateur et une identité de
+service sont deux mécanismes distincts : leur usage et leurs limites ne doivent
+pas être confondus dans la démonstration.
+\newpage
+
+% ============================= PAGE 5 =============================
+\titrepage{3. Résultats expérimentaux}{3.1 Vérification fonctionnelle, propriétés et séparation des privilèges}
+
+La séance initiale avec intégration a produit \textbf{33 réussites et trois tests
+ignorés}. La nouvelle collecte donne \textbf{32 réussites, trois tests ignorés et
+un échec par timeout de lecture à cinq secondes}. La reprise du seul test concerné
+a réussi sans modifier ce délai ; elle ne remplace pas une nouvelle suite complète. Les tests couvrent notamment HTTPS, les
+sessions, les rôles, la propriété des comptes, les transferts, les JWT de service
+et le verrouillage temporaire. Les tests de propriétés vérifient la conservation
+de la somme des soldes sur les cas générés. Un avertissement de dépréciation du
+client de test amont a été observé ; il ne correspond pas à un échec fonctionnel.
+
+\capture{03-tests-integration.png}{55mm}{Exécuter \texttt{bash scripts/demo-checks.sh tests} dans l'environnement de développement préparé. Cadrer la commande et le bilan complet, y compris les tests ignorés.}{Résultat récent avec timeout conservé, puis reprise ciblée réussie ; restitution d'extraits réels.}
+
+\textbf{Interprétation des tests ignorés.} Ils ne sont pas comptés comme des
+réussites. Comme la base n'est pas publiée vers l'hôte, les trois rôles ont été
+contrôlés séparément depuis les conteneurs avec leurs propres identifiants.
+Le contrôle interroge les privilèges effectifs sans imprimer les mots de passe.
+
+\begin{tabularx}{\linewidth}{@{}Yccc@{}}
+\toprule
+Rôle & Lecture utilisateurs & Écriture solde & Insertion paiement\\\midrule
+\texttt{bank\_auth} & Oui & Non & Non\\
+\texttt{bank\_accounts} & Non & Non & Non\\
+\texttt{bank\_payments} & Non & Oui & Oui\\
+\bottomrule
+\end{tabularx}
+
+\capture{04-permissions-base.png}{32mm}{Exécuter \texttt{bash scripts/demo-checks.sh permissions}. Garder les trois lignes \texttt{permissions verified} et les triplets de privilèges.}{Privilèges PostgreSQL : restitution des trois sorties réelles, avec originaux conservés.}
+
+Les premiers essais ont également servi au diagnostic. Un contrôle TLS lancé
+pendant le démarrage de la passerelle a échoué, puis a réussi après disponibilité
+du service. Le premier profil seccomp empêchait l'initialisation du groupe de
+processus par \texttt{tini}. L'autorisation des appels nécessaires, suivie de la
+recréation des conteneurs, a permis leur démarrage sain et les essais suivants.
+Ces observations illustrent l'intérêt d'une validation en exécution, en
+complément de la seule syntaxe des fichiers de configuration.
+
+Les résultats concernent des données fictives et un environnement de laboratoire.
+Ils établissent les comportements testés, sans démontrer la couverture de tous
+les chemins possibles, de toutes les situations de concurrence ou de toutes les
+configurations de noyau.
+\newpage
+
+% ============================= PAGE 6 =============================
+\titrepage{3. Résultats expérimentaux (suite)}{3.2 Supervision, alerte de seuil et contrôles DevSecOps}
+
+Les applications produisent des événements JSON comprenant notamment date,
+service, type, sévérité, route, état HTTP et adresse directe du pair. Une file
+bornée transmet une copie vers Elasticsearch, en complément de la sortie
+standard. Le détecteur interroge les événements toutes les quinze secondes et
+crée une alerte après au moins cinq échecs d'authentification par pair dans une
+fenêtre de cinq minutes.
+
+La validation a observé \textbf{dix documents d'audit et au moins une alerte}.
+L'import Kibana a accepté \textbf{dix objets}, incluant la vue de données, les
+recherches et le tableau de bord. Les compteurs peuvent augmenter avec les
+démonstrations. Le détecteur est un composant pédagogique personnalisé ; ce
+n'est pas une règle déployée dans le moteur Elastic Security.
+
+\capture{05-kibana-evenements-alerte.png}{40mm}{Ouvrir le tableau MiniBank Security, choisir une période contenant les événements réels et actualiser. Montrer des événements et une alerte avec leurs dates ; ne pas prétendre qu'une ancienne alerte vient d'être créée.}{Événements de sécurité et alerte de seuil visibles dans Kibana.}
+
+\begin{center}
+\includegraphics[width=\linewidth,height=60mm,keepaspectratio]{schemas/chaine-siem-yara.png}
+\captionof{figure}{Supervision et publication réelle des métadonnées YARA/DevSecOps, établies à partir des scripts.}
+\end{center}
+
+Le scanner YARA a réellement examiné six fichiers Python, sans correspondance.
+Ses événements sont maintenant publiés dans \texttt{minibank-yara} : début,
+résultats par fichier et bilan. Les six contrôles DevSecOps publient leurs
+statuts dans \texttt{minibank-devsecops}. Il s'agit d'exécutions à la demande ;
+les contenus source ne sont pas envoyés. Suricata/Wazuh ne sont pas présentés
+comme une ingestion active.
+
+
+\capture{06-devsecops.png}{37mm}{Utiliser une sortie réellement produite du script DevSecOps. Une exécution archivée est disponible dans \texttt{docs/evidence/devsecops-recording.txt}. Conserver la date ou préciser qu'il s'agit d'un résultat archivé.}{Archive DevSecOps et nouveau scan YARA : restitution des résultats réels de deux séances distinctes.}
+
+Les observations historiques ne garantissent ni collecte exhaustive, ni absence
+de faux positifs, ni délai maximal de détection. La capture de l'interface Kibana
+reste bloquée par l'autorisation de navigation locale ; elle n'est pas simulée.
+\newpage
+
+% ============================= PAGE 7 =============================
+\titrepage{4. Limites et discussion}{Distinguer un contrôle présent, un contrôle testé et une garantie de production}
+
+\begin{tabularx}{\linewidth}{@{}p{34mm}YY@{}}
+\toprule
+Point & Limite constatée & Conséquence\\\midrule
+Référence vulnérable & Analyse conceptuelle uniquement. & Absence de preuve expérimentale avant/après sur une application vulnérable.\\
+Identité de service & Clé HS256 partagée et HTTP interne. & Un détenteur de la clé peut signer ; le canal interne n'est pas chiffré.\\
+Rejeu et révocation & Pas de cache anti-rejeu ni de révocation centralisée. & Un jeton copié reste utilisable jusqu'à son expiration.\\
+Verrouillage & État local au processus, indexé par pair direct. & Réinitialisation au redémarrage et effets possibles sur des clients partageant une adresse.\\
+Supervision & File en mémoire, journaux tournants, Elastic sans authentification. & Perte possible d'événements et accès possible depuis le réseau de supervision.\\
+AppArmor & Profil personnalisé analysé mais non validé en exécution. & La politique personnalisée ne peut pas être présentée comme prouvée.\\
+\bottomrule
+\end{tabularx}
+
+\subsection*{4.1 État réel du durcissement Linux}
+Les processus API observés utilisent l'UID 10001, des capacités effectives nulles,
+\texttt{NoNewPrivs=1} et \texttt{Seccomp=2}. Le profil seccomp personnalisé a été
+essayé sur Accounts et Payments. La dernière lecture des étiquettes AppArmor
+affiche toutefois \texttt{docker-default (enforce)} : c'est le profil Docker
+par défaut, et non le profil personnalisé \texttt{minibank-api}.
+
+\capture{07-durcissement-et-limite.png}{40mm}{Exécuter \texttt{bash scripts/demo-checks.sh hardening}. Montrer l'UID, CapEff, NoNewPrivs, Seccomp et l'étiquette AppArmor réelle. Ne remplacer la conclusion qu'après une nouvelle vérification.}{Restitution des valeurs effectives collectées et de la politique AppArmor active.}
+
+\subsection*{4.2 Portée des preuves}
+Le timeout observé lors de la nouvelle suite illustre une limite de disponibilité
+ou de délai, sans établir à lui seul sa cause. Une reprise ciblée réussie ne
+supprime pas cet échec de la séance complète. Un état \texttt{healthy} prouve
+la réussite d'un contrôle de disponibilité, pas
+l'absence de défaut de sécurité. Un scan de dépendances dépend de la base de
+vulnérabilités disponible au moment du contrôle. La règle YARA recherche un motif
+de code particulier et ne constitue pas une détection générale des logiciels
+malveillants. De même, les tests de propriétés portent sur les invariants du
+modèle et ne remplacent pas un examen complet de la concurrence en base.
+
+Les requêtes passant par Nginx apparaissent dans les journaux applicatifs avec
+l'adresse directe de la passerelle. Une interprétation par utilisateur exige une
+politique de mandataires de confiance. Enfin, la VM dispose de ressources et
+d'espace disque limités ; les réglages de laboratoire ne doivent pas être repris
+sans étude pour un déploiement exposé ou contenant des données réelles.
+\newpage
+
+% ============================= PAGE 8 =============================
+\titrepage{5. Améliorations futures et conclusion}{Feuille de route fondée sur les limites effectivement observées}
+
+\subsection*{5.1 Priorités proposées}
+\textbf{Priorité 1 -- finaliser les preuves et le durcissement.}
+Charger le profil AppArmor personnalisé depuis un terminal hôte autorisé, vérifier
+l'étiquette active, rejouer les essais fonctionnels et examiner les refus du
+noyau. Les captures finales doivent porter sur l'état réellement utilisé pour
+la soutenance. Le périmètre de la référence vulnérable et les preuves attendues
+doivent également être clarifiés avec l'encadrement ; les résultats absents ne
+peuvent pas être remplacés par des captures simulées.
+
+\textbf{Priorité 2 -- renforcer l'identité des charges de travail.}
+Étudier une signature asymétrique des jetons de service, afin de séparer
+l'émetteur du vérificateur, et le chiffrement des échanges internes par TLS
+mutuel. Prévoir rotation des clés, durées de validité, révocation et procédures
+de récupération avant d'annoncer une identité de service adaptée à la production.
+
+\textbf{Priorité 3 -- fiabiliser les événements et les alertes.}
+Ajouter une collecte durable, une politique de rétention et des accès
+authentifiés à Elastic. Définir des scénarios d'évaluation du détecteur, mesurer
+les délais et analyser les faux positifs. Une limitation distribuée et une
+meilleure attribution de l'adresse source sont nécessaires avant de multiplier
+les réplicas ou de placer de nouveaux mandataires devant l'application.
+
+\textbf{Priorité 4 -- industrialiser la validation.}
+Étendre le typage aux autres modules, ajouter des essais de concurrence et de
+reprise après incident, puis intégrer les contrôles dans une chaîne CI. Évaluer
+la traçabilité des images, le verrouillage des dépendances et les sauvegardes.
+Un éventuel passage à Kubernetes doit préserver les contrôles existants et
+répondre à un besoin mesuré plutôt qu'à une simple complexification du laboratoire.
+
+\subsection*{5.2 Conclusion}
+MiniBank montre comment articuler autorisations applicatives, cohérence des
+transactions, restrictions des conteneurs et supervision dans un environnement
+reproductible. Les essais établissent le fonctionnement des contrôles vérifiés
+et la présence d'une chaîne d'événements et d'alerte. Le principal enseignement
+est méthodologique : une protection doit être associée à une observation et à
+un périmètre précis. Le laboratoire est une base de travail, dont les limites
+documentées orientent les améliorations suivantes.
+
+\textbf{Capture sur cette page :} aucune n'est nécessaire. Une petite feuille de
+route serait une illustration de conception, pas une preuve d'implémentation.
+
+\begingroup\footnotesize
+\begin{thebibliography}{9}
+\bibitem{nist} S. Rose et al., \emph{Zero Trust Architecture}, NIST SP 800-207,
+2020. \url{https://csrc.nist.gov/pubs/sp/800/207/final}.
+\bibitem{jwt} M. Jones et al., \emph{JSON Web Token (JWT)}, RFC 7519,
+2015. \url{https://www.rfc-editor.org/rfc/rfc7519}.
+\bibitem{owasp} OWASP, \emph{A09:2021 -- Security Logging and Monitoring
+Failures}, édition 2021 du Top 10.
+\url{https://owasp.org/Top10/2021/A09_2021-Security_Logging_and_Monitoring_Failures/}.
+\end{thebibliography}
+\endgroup
+\end{document}

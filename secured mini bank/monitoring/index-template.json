@@ -1,0 +1,90 @@
+{
+  "index_patterns": [
+    "minibank-logs*",
+    "minibank-alerts*",
+    "minibank-yara*",
+    "minibank-devsecops*"
+  ],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp": {
+          "type": "date"
+        },
+        "event_type": {
+          "type": "keyword"
+        },
+        "service": {
+          "type": "keyword"
+        },
+        "severity": {
+          "type": "keyword"
+        },
+        "http_status": {
+          "type": "integer"
+        },
+        "caller_sub": {
+          "type": "keyword"
+        },
+        "caller_role": {
+          "type": "keyword"
+        },
+        "src_ip": {
+          "type": "keyword"
+        },
+        "endpoint": {
+          "type": "keyword"
+        },
+        "reason": {
+          "type": "keyword"
+        },
+        "scan_id": {
+          "type": "keyword"
+        },
+        "event_id": {
+          "type": "keyword"
+        },
+        "engine_version": {
+          "type": "keyword"
+        },
+        "scope": {
+          "type": "keyword"
+        },
+        "file": {
+          "type": "keyword"
+        },
+        "matched_rules": {
+          "type": "keyword"
+        },
+        "scan_outcome": {
+          "type": "keyword"
+        },
+        "error_type": {
+          "type": "keyword"
+        },
+        "files_examined": {
+          "type": "integer"
+        },
+        "matched_files": {
+          "type": "integer"
+        },
+        "error_count": {
+          "type": "integer"
+        },
+        "duration_ms": {
+          "type": "integer"
+        },
+        "check_name": {
+          "type": "keyword"
+        },
+        "exit_code": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

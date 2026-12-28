@@ -6,7 +6,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
-from services.common import application, audit, database, same_origin, secret, session
+from services.common import application, audit, database, same_origin, service_token, session
 
 app = application("payments", "bank_payments")
 
@@ -38,7 +38,7 @@ def transfer(body: Transfer, claims=Depends(session)):
     base = os.getenv("ACCOUNTS_URL", "http://accounts:8000")
     try:
         result = httpx.get(f"{base}/internal/ownership/{body.source}/{owner}",
-                           headers={"Authorization": "Bearer " + secret("payments.service")},
+                           headers={"Authorization": "Bearer " + service_token()},
                            timeout=3, trust_env=False)
         result.raise_for_status()
     except httpx.HTTPError:

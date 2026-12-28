@@ -1,0 +1,50 @@
+
+==> Unit and available integration tests
+.......ssssssss.....................                                     [100%]
+=============================== warnings summary ===============================
+../../../../tmp/minibank-complete-tools/fastapi/testclient.py:1
+  /tmp/minibank-complete-tools/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+28 passed, 8 skipped, 1 warning in 23.83s
+
+==> Bandit static analysis
+[main]	INFO	profile include tests: None
+[main]	INFO	profile exclude tests: None
+[main]	INFO	cli include tests: None
+[main]	INFO	cli exclude tests: None
+[main]	INFO	running on Python 3.14.4
+Run started:2026-12-27 19:05:08.180359+00:00
+
+Test results:
+	No issues identified.
+
+Code scanned:
+	Total lines of code: 373
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 0
+		Medium: 0
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 0
+		High: 0
+Files skipped (0):
+
+==> Dependency audit
+No known vulnerabilities found
+
+==> Ruff lint
+All checks passed!
+
+==> Domain type checks
+Success: no issues found in 1 source file
+
+==> YARA source scan

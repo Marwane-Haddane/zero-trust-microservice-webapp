@@ -1,0 +1,12 @@
+# Opt-in profiles. Load AppArmor on the host before applying this overlay.
+services:
+  accounts:
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./security/seccomp-fastapi.json
+      - apparmor=minibank-api
+  payments:
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./security/seccomp-fastapi.json
+      - apparmor=minibank-api

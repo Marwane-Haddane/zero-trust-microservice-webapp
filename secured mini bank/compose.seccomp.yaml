@@ -1,0 +1,9 @@
+services:
+  accounts:
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./security/seccomp-fastapi.json
+  payments:
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./security/seccomp-fastapi.json
