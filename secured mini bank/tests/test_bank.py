@@ -110,6 +110,17 @@ def test_payment_and_ownership(lab):
     assert payment.status_code == 201
     assert lab.get("/api/accounts/" + ALICE).json()["balance_cents"] == sender - 1
     assert payment.json()["id"] in {record["id"] for record in lab.get("/api/payments").json()}
+
+
+def test_cross_origin_transfer_is_rejected_without_balance_change(lab):
+    time.sleep(1)
+    sign_in(lab, "alice")
+    before = lab.get("/api/accounts/" + ALICE).json()["balance_cents"]
+    forged = lab.post("/api/payments", headers={"Origin": "https://attacker.example"}, json={
+        "source": ALICE, "destination": BOB, "cents": 1
+    })
+    assert forged.status_code == 403
+    assert lab.get("/api/accounts/" + ALICE).json()["balance_cents"] == before
     sign_in(lab, "bob")
     assert payment.json()["id"] in {record["id"] for record in lab.get("/api/payments").json()}
 

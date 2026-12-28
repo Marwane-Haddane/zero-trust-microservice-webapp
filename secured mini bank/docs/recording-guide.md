@@ -16,6 +16,9 @@ describe this as an executed before/after exploit demonstration.
   disable certificate verification as your demonstration of TLS.
 - Prepare Alice's locally generated demo password privately, before capture.
   Never display the secrets directory, passwords, cookies or token values.
+- If you do not remember that password, run `./scripts/show-demo-login.sh` in a
+  private terminal before recording. It prints the locally generated `alice`
+  password; the password is not stored in Git or displayed by the app.
 - Open Kibana at `http://127.0.0.1:5601/app/dashboards#/view/minibank-security`.
   Set the time range to include the demonstration, such as Last 1 hour, and click
   Refresh. Older events disappear when the time range moves past them.
@@ -35,9 +38,9 @@ report, use [`screenshots-five-minute.md`](screenshots-five-minute.md).
 | --- | --- | --- |
 | 0:00–0:30 | Project folders and architecture | “MiniBank is a fictional banking lab. This recording demonstrates the secured implementation. The adjacent baseline folder describes the risk of trusting network location, but contains no executed exploit proof.” |
 | 0:30–1:20 | Bank UI: sign in as Alice; show account and history; send USD 0.01 to recipient `20000000-0000-4000-8000-000000000002` | “The gateway uses HTTPS. A secure HttpOnly cookie identifies the user. Transfers verify ownership and commit both balance changes and history in one database transaction.” |
-| 1:20–2:10 | Run `bash scripts/demo-checks.sh tests` | “These checks cover sessions, access to another customer's account, roles, payment validation, service token lifetime and lockout. The property tests check money conservation. Three host database tests are skipped; equivalent checks run inside the service containers next.” |
-| 2:10–2:40 | Run `bash scripts/demo-checks.sh permissions` | “The services use separate database roles. Authentication reads user records; accounts cannot update balances; payments has the ledger permissions it needs.” |
-| 2:40–3:15 | Run `bash scripts/demo-checks.sh hardening` | “The APIs run as UID 10001, have zero effective capabilities, and use no-new-privileges and seccomp filtering. The live AppArmor label identifies the actual policy. A default label does not prove the custom profile.” |
+| 1:20–2:10 | Run `bash scripts/demo-checks.sh csrf`, then show `bash scripts/demo-checks.sh tests` | “The transfer endpoint requires the exact bank Origin. The cross-origin attempt receives 403 and the source balance stays unchanged. The browser cookie is also HttpOnly and SameSite Strict. This makes a request initiated by another site, including one embedded in a page or image flow, unable to complete a transfer.” |
+| 2:10–2:40 | Run `bash scripts/demo-checks.sh permissions` | “The services use separate database roles; authentication reads user records, accounts cannot update balances, and payments has the ledger permissions it needs.” |
+| 2:40–3:15 | Run `bash scripts/demo-checks.sh hardening` | “The APIs run as UID 10001, have zero effective capabilities, and use no-new-privileges and seccomp filtering. The live AppArmor label identifies the actual policy.” |
 | 3:15–4:15 | Refresh Kibana dashboard; show authentication failures, successful transfer events and threshold alert | “JSON audit events are sent through a bounded background queue. A small classroom detector creates an alert after at least five authentication failures per direct peer in five minutes. This is a custom threshold detector, not a deployed Elastic Security rule.” |
 | 4:15–4:45 | Run `bash scripts/demo-checks.sh monitoring`; show report or prior DevSecOps output | “The backend counts confirm stored events and alerts. Bandit, dependency audit, lint, the domain type check and the YARA heuristic scan passed during verification.” |
 | 4:45–5:00 | Return to overview / status | “The secured bank and monitoring flow are verified. Remaining course deliverables include custom AppArmor enforcement, the runnable baseline requirement and final before/after presentation evidence.” |

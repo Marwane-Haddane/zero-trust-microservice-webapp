@@ -2,13 +2,17 @@
 
 1. Explain the conceptual baseline using the adjacent folder's BASELINE.md.
    State that baseline compromise evidence has not been collected.
-2. Open the secured dashboard through the lab HTTPS gateway and log in with
-   locally generated demo credentials. Do not include credentials in screenshots.
+2. If needed, run `./scripts/show-demo-login.sh` in a private terminal, then
+   open the secured dashboard through the lab HTTPS gateway and log in as Alice.
+   Do not include credentials in screenshots.
 3. Show account access, transaction history and a legitimate transfer using
    disposable demo funds. Explain that ownership is checked under row locks.
 4. Present the automated authentication and authorization test output. The unit
    tests cover invalid service tokens, wrong roles, expiration and temporary
-   lockout without publishing an attacker tool.
+   lockout. Run `bash scripts/demo-checks.sh csrf` to show a cross-origin request
+   rejected with HTTP 403 and verify that Alice's source balance stays unchanged.
+   This models a forged cross-site form request; an image alone sends a GET and
+   cannot submit this transfer endpoint.
 5. Show the capability and seccomp output from scripts/verify-host.sh. If the
    custom AppArmor profile has been loaded and tested, show its actual live label;
    otherwise label that verification as pending.

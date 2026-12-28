@@ -25,5 +25,8 @@ case "${1:-status}" in
     docker compose -f compose.yaml -f compose.siem.yaml exec -T elasticsearch curl --fail --silent --show-error http://localhost:9200/minibank-alerts/_count
     printf '\n'
     ;;
-  *) printf 'Usage: %s {status|hardening|permissions|tests|monitoring}\n' "$0" >&2; exit 2 ;;
+  csrf)
+    BANK_SECRETS="$PWD/secrets" "${PYTHON:-python3}" scripts/demo-csrf.py
+    ;;
+  *) printf 'Usage: %s {status|hardening|permissions|tests|monitoring|csrf}\n' "$0" >&2; exit 2 ;;
 esac

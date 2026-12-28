@@ -5,6 +5,8 @@ See [YARA/Elastic usage](docs/yara-elastic.md) for the commands and dashboard pa
 
 The French eight-page report is in [report-latex/](report-latex/), with editable LaTeX source, a compiled PDF and a screenshot checklist. Its seven image placeholders are ready for genuine lab screenshots.
 
+For Alice's local demo login, run `./scripts/show-demo-login.sh` in a private terminal. To show CSRF protection, run `bash scripts/demo-checks.sh csrf`; it checks that a cross-origin payment request is rejected and leaves the source balance unchanged. The PostgreSQL database is stored in the Docker volume `secured-minibank_database`, not a `.db` file; inspect it with `docker volume ls` and use `bash scripts/demo-checks.sh permissions` for the service-role checks.
+
 For an English 8–10 minute recording, use [the timed narration](docs/demo-script-english.md) and [recording preparation guide](docs/recording-guide.md). Terminal demonstrations use `bash scripts/demo-checks.sh` with the documented subcommands. Check [STATUS.md](STATUS.md) for completion limits before presenting the project.
 
 For screenshot timing and exact filenames that match the report placeholders,
