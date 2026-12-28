@@ -17,8 +17,8 @@ Use the lab's own fictional accounts. Prepare a private browser window, the trus
 | 11. CA trust | Open HTTPS from an isolated client before and after CA import | Trust failure followed by success | Both verified with Ubuntu HTTPS clients. Windows GUI evidence pending | Capture warning and verified certificate chain |
 | 12. Container privileges | After Compose starts, inspect accounts with the commands below | Non-root, zero effective capabilities, no-new-privileges, seccomp filtering, and AppArmor when enabled | Compose validated. Runtime pending | Capture status output and security options |
 | 13. Port isolation | After Compose starts, check `sudo docker compose ps` and host listeners. Check that the internal accounts route is unavailable through Nginx | Only gateway publishes TCP ports and route returns 404 | Static publishing checked. 404 verified with local Nginx. Runtime network isolation pending | Capture port list and 404 |
-| 14. Suricata | Replay synthetic fixture, then optionally capture the active lab gateway leg and open HTTP/HTTPS once each | EVE alerts with IDs 1000001 and 1000002 | Both fired once offline. Live capture pending | Capture the two EVE alert entries |
-| 15. Wazuh | With agent and private manager configured, submit an invalid login and wait for forwarding | Login alert 100510 | Pending separate manager | Capture rule ID in manager event search and the originating JSON entry |
+| 14. YARA | Run `bash scripts/run-yara-siem.sh` from the secured folder | Scan summary and per-file metadata appear in Elasticsearch and Kibana | Verified in the secured lab | Capture the YARA scan panels with timestamps |
+| 15. DevSecOps | Run `BANK_SIEM_RESULTS=1 PYTHON=.venv/bin/python bash scripts/run-devsecops.sh` from the secured folder | pytest, Bandit, pip-audit, Ruff, mypy and YARA summaries appear in Elasticsearch and Kibana | Verified in the secured lab; check dates and current results | Capture the DevSecOps panel and real command output |
 
 ## Commands for evidence
 

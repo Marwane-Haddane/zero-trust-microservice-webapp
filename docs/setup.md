@@ -40,23 +40,12 @@ Ubuntu currently shows `enp0s3` at `10.0.2.15/24` with default route through `10
 
 For the optional direct path, set `BANK_BIND` to the verified Ubuntu host-only address in `.env`, apply Compose, and map `bank.lab.test` to that address on the dedicated lab clients. Keep NAT forwarding scoped to localhost and leave the bank and database free of inbound public forwards. The URL still uses the certificate hostname. Use the loopback SSH path by default. [VirtualBox networking guide](https://docs.oracle.com/en/virtualization/virtualbox/7.2/user/networkingdetails.html).
 
-## Suricata
+## Implemented monitoring
 
-The offline fixture sends no network traffic. It needs Suricata and optional Scapy 2.7.0 in a Python environment. For live IDS, use Ubuntu's official Suricata package from the Ubuntu terminal after the bank runs.
-
-```bash
-sudo apt install suricata
-mkdir -p /tmp/bank-ids-check
-sudo suricata -T -c /etc/suricata/suricata.yaml -S "$PWD/security/suricata/lab.rules" -l /tmp/bank-ids-check
-.venv/bin/python -m pip install scapy==2.7.0
-.venv/bin/python security/suricata/make-fixture.py /tmp/bank-ids-check/bank.pcap
-sudo suricata -r /tmp/bank-ids-check/bank.pcap -c /etc/suricata/suricata.yaml -S "$PWD/security/suricata/lab.rules" -l /tmp/bank-ids-check --runmode single
-```
-
-For live telemetry choose the interface by route and capture. For the SSH tunnel, Ubuntu's `enp0s3` carries encrypted SSH. Check `lo` for the forwarded connection to 8443 or the Compose edge bridge for the gateway leg. For direct access use the verified host-only interface. Confirm with a bounded capture such as `sudo tcpdump -ni <interface> -c 12 'tcp port 8443 or tcp port 8080'` while opening the bank. Create a dedicated log directory with `sudo install -d -m 0750 /var/log/suricata-bank`. Then run `sudo suricata -c /etc/suricata/suricata.yaml -S "$PWD/security/suricata/lab.rules" -i <interface> -l /var/log/suricata-bank` from the lab VM, keeping that process foreground for the demo. Look for the two lab signature IDs in `eve.json`. Keep app monitoring in the gateway and audit logs, since TLS encrypts HTTP payloads.
-
-## Wazuh on a separate VM
-
-The Wazuh Docker single-node installation calls for at least 4 cores, 8 GB RAM and 50 GB of storage. The quickstart's 90-day sizing is 120 GB for 1–25 agents. The bank VM has 3.3 GiB RAM and had 7.9 GiB of free disk at inspection. Use a separate manager VM that meets the requirements and keep it on the private lab network. [Wazuh Docker requirements](https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html), [Wazuh quickstart](https://documentation.wazuh.com/current/quickstart.html).
-
-Enroll an Ubuntu agent with the private manager using that version's documentation. Add the two `localfile` blocks from `security/wazuh/localfile.xml` inside the agent's existing `ossec_config`. Create a restricted `/var/log/zero-trust-bank` writable by a trusted collector and readable by the agent. From the project directory an authorized operator can pipe `sudo docker compose logs --tail 0 --follow --no-log-prefix authentication accounts payments gateway` through `python3 scripts/export-audit.py` into `audit.jsonl`. Run one collector, rotate the log, and store no request bodies. Configure agent access to the Suricata EVE file under the same principle. Install `security/wazuh/local-rules.xml` in the manager's local rules directory, check its IDs for conflicts, and validate samples with `wazuh-logtest` before restarting the manager and agents. Confirm new events in the private dashboard.
+The monitoring setup uses Elasticsearch and Kibana from the secured lab's
+`compose.siem.yaml` overlay. Follow
+[`secured mini bank/docs/yara-elastic.md`](../secured%20mini%20bank/docs/yara-elastic.md)
+to start the stack, import the dashboard, and publish YARA and DevSecOps results.
+YARA scans source files locally; Elasticsearch receives scan metadata and
+per-file results, not source contents. Suricata and Wazuh are not used by this
+project and are not required for the demonstrations.

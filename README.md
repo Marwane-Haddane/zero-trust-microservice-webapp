@@ -30,7 +30,7 @@ keys are generated locally and ignored by Git.
 | Nginx and Docker | [Gateway](nginx/nginx.conf), [Compose](compose.yaml) |
 | Setup issues, evidence, and remediation | [Setup troubleshooting](docs/troubleshooting.md), [Security controls](docs/security-controls.md), [Demonstrations](docs/demonstrations.md) |
 | Test and deployment evidence | [Verification](docs/verification.md) |
-| IDS and SIEM configuration | [Suricata](security/suricata/), [Wazuh](security/wazuh/) |
+| Monitoring, YARA and DevSecOps | [Secured lab guide](secured%20mini%20bank/docs/yara-elastic.md), [Elastic Compose overlay](secured%20mini%20bank/compose.siem.yaml) |
 | French report outline | [Report notes](docs/report-notes.md) |
 
 The current deployment target is Docker Compose. A future Kubernetes deployment

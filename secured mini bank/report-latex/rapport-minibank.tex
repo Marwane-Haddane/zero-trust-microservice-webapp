@@ -307,8 +307,8 @@ Le scanner YARA a réellement examiné six fichiers Python, sans correspondance.
 Ses événements sont maintenant publiés dans \texttt{minibank-yara} : début,
 résultats par fichier et bilan. Les six contrôles DevSecOps publient leurs
 statuts dans \texttt{minibank-devsecops}. Il s'agit d'exécutions à la demande ;
-les contenus source ne sont pas envoyés. Suricata/Wazuh ne sont pas présentés
-comme une ingestion active.
+les contenus source ne sont pas envoyés. Le périmètre observé repose sur
+Elasticsearch, Kibana, YARA et les contrôles DevSecOps.
 
 
 \capture{06-devsecops.png}{37mm}{Utiliser une sortie réellement produite du script DevSecOps. Une exécution archivée est disponible dans \texttt{docs/evidence/devsecops-recording.txt}. Conserver la date ou préciser qu'il s'agit d'un résultat archivé.}{Archive DevSecOps et nouveau scan YARA : restitution des résultats réels de deux séances distinctes.}

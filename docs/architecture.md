@@ -65,15 +65,20 @@ flowchart TB
     mig[Migrations] -->|migration_db| db
 ```
 
-## IDS and SIEM
+## Monitoring, YARA and DevSecOps
 
 ```mermaid
 flowchart LR
-    Net[Lab TLS and HTTP traffic] --> S[Suricata]
-    S --> E[EVE JSON]
-    G[Nginx access log] --> J[Filtered JSON Lines]
-    A[FastAPI audit events] --> J
-    E --> Agent[Wazuh agent]
-    J --> Agent
-    Agent --> W[Private Wazuh manager and dashboard]
+    A[FastAPI audit events] --> Q[Bounded queue]
+    Q --> E[Elasticsearch]
+    D[Threshold detector] --> E
+    Y[YARA source scan] --> R[Local JSONL results]
+    C[pytest / Bandit / pip-audit / Ruff / mypy] --> R
+    R --> E
+    E --> K[Kibana dashboard]
 ```
+
+The verified monitoring stack is Elasticsearch and Kibana. YARA scans the
+project's Python source files and publishes scan metadata; the DevSecOps runner
+publishes summaries for pytest, Bandit, pip-audit, Ruff, mypy and YARA. Suricata
+and Wazuh are not part of the implemented or demonstrated stack.

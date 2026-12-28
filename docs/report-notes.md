@@ -8,7 +8,7 @@
 | App and database | Created a venv and installed pinned Python packages with pip. Implemented a shared API image and independent processes. Downloaded PostgreSQL and Nginx via `apt-get download` and used `dpkg-deb -x` for a disposable host-process test. Added `libpq5` to the temporary runtime after initdb reported a missing shared library. Applied migrations with `python -m migrations.run` | Account dashboard, migration output, service health |
 | TLS and isolation | Ran `scripts/setup-lab.sh`, OpenSSL hostname verification and `docker compose config --quiet`. Used private CA and role-specific secrets. Used a loopback Nginx test configuration after Docker socket access and noninteractive sudo failed | Certificate details, clean config validation, and live container profile after startup |
 | Tests | Ran pytest with disposable loopback PostgreSQL and Nginx. All 14 cases passed. Collected counts from structured audit JSON | Pytest summary and one redacted example per denial category |
-| IDS and SIEM | Extracted the official Suricata package and needed shared libraries to temporary storage. Generated a synthetic PCAP from an SSL MemoryBIO and benign HTTP request, then replayed it with Suricata. The extracted default paths warned about system configuration and caching, so reran using packaged classification/reference/threshold files. Both EVE alerts fired. Prepared Wazuh configuration and deferred the stack for resource limits | Two EVE events, then Wazuh rule output when available |
+| Monitoring and DevSecOps | Implemented Elasticsearch and Kibana with application audit events and a classroom threshold detector. Added YARA source scanning and publication of YARA plus pytest, Bandit, pip-audit, Ruff and mypy summaries. Verified YARA and DevSecOps indices and Kibana panels | Kibana events, YARA results and dated DevSecOps summaries |
 
 The five architecture diagrams are in [Architecture](architecture.md). Use the
 [demonstration checklist](demonstrations.md) to collect the remaining evidence.
@@ -20,7 +20,7 @@ The five architecture diagrams are in [Architecture](architecture.md). Use the
 3. **Architecture et réalisation** — Passerelle, microservices, rôles PostgreSQL et atomicité des virements.
 4. **Authentification et PKI** — Argon2id, JWT, protection CSRF, chaîne de confiance, validation X.509 et flux TLS.
 5. **Infrastructure et segmentation** — Réseaux Docker, configuration VirtualBox et contraintes de la machine virtuelle.
-6. **Détection et journalisation** — Visibilité de Suricata sur TLS, logs applicatifs et intégration Wazuh.
+6. **Détection et journalisation** — Journaux applicatifs dans Elasticsearch/Kibana, détecteur de seuil, résultats YARA et bilans DevSecOps.
 7. **Protocole expérimental et résultats** — Cas nominaux, refus observés, preuves reproductibles et vérifications en attente.
 8. **Limites et perspectives** — Confiance au niveau de l’hôte, durée de vie des sessions, mTLS et centralisation sur une VM distincte.
 9. **Annexes** — Diagrammes, versions, commandes expurgées, captures et traces de validation.

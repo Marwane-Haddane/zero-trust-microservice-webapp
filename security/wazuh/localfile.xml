@@ -1,8 +1,0 @@
-<localfile>
-  <log_format>json</log_format>
-  <location>/var/log/zero-trust-bank/audit.jsonl</location>
-</localfile>
-<localfile>
-  <log_format>json</log_format>
-  <location>/var/log/suricata-bank/eve.json</location>
-</localfile>

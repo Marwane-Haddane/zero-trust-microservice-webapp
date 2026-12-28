@@ -56,5 +56,5 @@ capture d'écran de l'interface.
 
 La collecte est déclenchée par commande, pas par une surveillance continue de
 tous les fichiers de la VM. YARA examine uniquement les sources Python sous
-`services/` avec la règle fournie. Les fichiers de configuration Suricata/Wazuh
-ne sont pas une preuve d'une ingestion active de ces outils.
+`services/` avec la règle fournie. Le périmètre démontré comprend l'application,
+Elasticsearch/Kibana, YARA et les contrôles DevSecOps.
