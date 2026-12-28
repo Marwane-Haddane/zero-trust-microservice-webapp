@@ -1,0 +1,88 @@
+name: vulnerable-minibank
+
+# INTENTIONALLY VULNERABLE BASELINE for local university comparison only.
+# Contrasts with secured mini bank/compose.yaml:
+# - Flat shared network (no internal network isolation)
+# - Containers run as root with writable rootfs and default capabilities
+# - Single shared PostgreSQL superuser credential across all services
+# - Plain HTTP on port 8081 (no TLS)
+
+x-api: &api
+  image: vulnerable-minibank-api:local
+  build:
+    context: .
+    dockerfile: services/Dockerfile
+  environment:
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_NAME: bank
+    DB_USER: postgres
+    DB_PASSWORD: ${VULN_DB_PASSWORD:-postgres}
+    VULN_JWT_SECRET: ${VULN_JWT_SECRET:-secret123}
+  healthcheck:
+    test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"]
+    interval: 10s
+    timeout: 4s
+    retries: 5
+  depends_on:
+    migrate: {condition: service_completed_successfully}
+  networks: [bank_net]
+
+services:
+  db:
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_DB: bank
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${VULN_DB_PASSWORD:-postgres}
+    volumes:
+      - vuln_database:/var/lib/postgresql
+    networks: [bank_net]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U postgres -d bank"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    <<: *api
+    command: [python, -m, migrations.run]
+    healthcheck: {disable: true}
+    depends_on:
+      db: {condition: service_healthy}
+
+  authentication:
+    <<: *api
+    command: [uvicorn, services.authentication.app:app, --host, 0.0.0.0]
+
+  accounts:
+    <<: *api
+    command: [uvicorn, services.accounts.app:app, --host, 0.0.0.0]
+
+  payments:
+    <<: *api
+    command: [uvicorn, services.payments.app:app, --host, 0.0.0.0]
+
+  gateway:
+    image: nginx:1.28.3-alpine
+    networks: [bank_net]
+    ports:
+      - "${VULN_BIND:-127.0.0.1}:${VULN_HTTP_PORT:-8081}:8080"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/srv/bank:ro
+    healthcheck:
+      test: [CMD-SHELL, "wget -qO- http://127.0.0.1:8080/gateway-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      authentication: {condition: service_healthy}
+      accounts: {condition: service_healthy}
+      payments: {condition: service_healthy}
+
+networks:
+  bank_net: {}
+
+volumes:
+  vuln_database: {}

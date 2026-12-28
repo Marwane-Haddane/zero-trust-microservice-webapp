@@ -1,28 +1,22 @@
 # Baseline architecture and comparison
 
-This folder documents the implicit-trust baseline from the course plan. It does
-not contain a runnable vulnerable application or an attack script.
+This folder provides a runnable implicit-trust baseline application to compare
+directly against `../secured mini bank/`.
 
-In the baseline design, a payments service asks an accounts service to mutate a
-balance. If accounts treats network membership as sufficient authority, another
-workload on the same network can make the same request. Network isolation alone
-does not establish the caller's identity or authority.
+## Architectural comparison
 
-The secured folder uses a signed, short-lived service JWT on the internal
-ownership check and user authentication on public account and payment routes.
-Payments repeats ownership checks under row locks inside an atomic PostgreSQL
-transaction. This differs from the PDF's separate debit/credit endpoints: the
-existing transaction preserves all-or-nothing transfers and avoids partial
-debits if a later credit fails.
-
-| Property | Implicit-trust baseline | Current secured implementation |
+| Security control | Vulnerable baseline (`vulnerable mini bank/`) | Secured implementation (`secured mini bank/`) |
 | --- | --- | --- |
-| Caller identity | Network location | Required signed service token |
-| Service authorization | Assumed | Explicit payments-service role |
-| User ownership | Not established by network | Verified by the user session and database checks |
-| Invalid service credentials | No check in the conceptual baseline | 401, then temporary 429 lockout |
-| Balance updates | No assumed guarantees | Integer cents, stable row locks and one database transaction |
-| Monitoring | Unspecified | JSON stdout, optional Elasticsearch queue |
-
-Use synthetic diagrams and the secured tests as evidence of the controls.
-No successful baseline compromise has been executed or captured in this project.
+| Transport security | Plain HTTP on `:8081`, no TLS | HTTPS TLS 1.2/1.3 on `:8443` with local CA |
+| Session cookie | `bank_session`, no `Secure`, no `HttpOnly`, no `SameSite` | `__Host-bank-session`, `Secure`, `HttpOnly`, `SameSite=Strict` |
+| Session token | Weak hardcoded HS256 secret, expiration not enforced | RS256 asymmetric JWT with strict `iss`/`aud`/`exp` checks |
+| CSRF protection | None; state-changing `GET /api/payments/transfer` and unchecked `POST /api/payments` | `POST /api/payments` only + `same_origin` `Origin` header check + `SameSite=Strict` cookie |
+| Password storage & SQL | Plaintext passwords and unparameterized login query | Argon2id hashes, constant-time dummy verification, parameterized SQL |
+| Authorization & ownership | Missing `owner_id` check on `/api/accounts/{id}` and transfers; missing `admin` role check on `/api/admin` | Strict ownership checks, 404 on other customers' accounts, 403 on `/api/admin` for non-admins |
+| Service-to-service trust | Implicit network trust; `/internal/*` unauthenticated and exposed via gateway | Signed short-lived HS256 service JWT (`payments-service` role, ≤60s TTL), 401 + 429 lockout after 5 failures |
+| Transfer integrity | No positive-amount check, no balance floor, no row locking | Strict integer cents (`Compte` domain invariants), `FOR UPDATE` row locks, atomic transaction |
+| Rate limiting | None on `/api/login` | Nginx `limit_req` (`2r/s`, burst 3, HTTP 429) |
+| Database privileges | Single `postgres` superuser shared by all services | Three least-privilege roles (`bank_auth`, `bank_accounts`, `bank_payments`) |
+| Network isolation | Single flat `bank_net` bridge | Eight isolated `internal: true` networks |
+| Container hardening | Root (`UID 0`), writable rootfs, default capabilities | Non-root (`UID 10001`), `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges`, seccomp |
+| Monitoring & audit | Unstructured default logs | Structured JSON audit events + Elasticsearch/Kibana pipeline |

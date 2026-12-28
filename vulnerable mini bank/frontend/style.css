@@ -1,0 +1,32 @@
+:root { color-scheme: light; font: 16px/1.55 system-ui, sans-serif; color: #2b1a1a; background: #fdf4f4; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+header { padding: 1rem clamp(1rem, 5vw, 4rem); background: #7f1d1d; color: white; display: flex; align-items: center; justify-content: space-between; min-height: 4.5rem; gap: 1rem; }
+header strong { font-size: 1.3rem; margin-right: .75rem; }
+.badge { display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .04em; background: #dc2626; color: #fff; padding: .25rem .6rem; border-radius: .35rem; vertical-align: middle; }
+.warning-bar { background: #fef2f2; border-bottom: 1px solid #fecaca; color: #991b1b; text-align: center; padding: .45rem 1rem; font-size: .88rem; font-weight: 600; }
+.hint { font-size: .88rem; color: #6b4444; margin-top: -.25rem; }
+.hint code { background: #fee2e2; padding: .1rem .35rem; border-radius: .25rem; }
+main { width: min(100% - 2rem, 68rem); margin: 2rem auto; flex: 1; }
+footer { padding: 1rem; text-align: center; color: #7f4c4c; }
+section { background: #fff; border: 1px solid #f0d2d2; border-radius: .9rem; padding: clamp(1rem, 4vw, 2rem); }
+#signin { max-width: 28rem; margin: 3rem auto; }
+h1, h2 { line-height: 1.15; margin-top: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.2rem); }
+h2 { font-size: 1.3rem; }
+form, label { display: grid; gap: .45rem; }
+form { gap: .95rem; }
+input, select, button { font: inherit; padding: .66rem .8rem; border-radius: .45rem; }
+input, select { width: 100%; background: white; border: 1px solid #c99a9a; }
+button { color: white; background: #991b1b; border: 1px solid transparent; cursor: pointer; }
+button:disabled { opacity: .65; cursor: wait; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.history { margin-top: 1rem; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { padding: .65rem 0; border-bottom: 1px solid #f5e2e2; overflow-wrap: anywhere; }
+li:last-child { border-bottom: 0; }
+li strong { display: block; font-size: 1.2rem; }
+li small { display: block; color: #7f4c4c; }
+#message:not(:empty) { background: #fee2e2; border-radius: .45rem; padding: .75rem 1rem; margin-bottom: 1rem; }
+@media (max-width: 650px) { .grid { grid-template-columns: 1fr; } }

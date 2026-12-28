@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MiniBank — VULNERABLE Baseline</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>MiniBank</strong>
+      <span class="badge">VULNERABLE BASELINE · NO ZERO TRUST</span>
+    </div>
+    <button id="logout" hidden>Sign out</button>
+  </header>
+  <div class="warning-bar">
+    Lab Demo Mode: Plain HTTP · No CSRF Protection · SQLi Login · IDOR · Implicit Service Trust
+  </div>
+  <main>
+    <div id="message" role="status" aria-live="polite"></div>
+    <section id="signin" hidden>
+      <h1>Sign in</h1>
+      <p class="hint">Demo accounts: <code>alice / alice123</code> · <code>bob / bob123</code> · <code>admin / admin123</code></p>
+      <form id="login">
+        <label>Username<input name="username" required autocomplete="username"></label>
+        <label>Password<input name="password" required type="password" autocomplete="current-password"></label>
+        <button>Sign in</button>
+      </form>
+    </section>
+    <div id="dashboard" hidden>
+      <h1>Overview</h1>
+      <div class="grid">
+        <section><h2>Your accounts</h2><ul id="balances"></ul></section>
+        <section id="transfer-panel" hidden>
+          <h2>Make a transfer</h2>
+          <form id="transfer">
+            <label>From account<select name="source" required></select></label>
+            <label>Recipient account ID<input name="destination" required maxlength="36" placeholder="20000000-0000-4000-8000-000000000002"></label>
+            <label>Amount (USD)<input name="amount" required></label>
+            <button>Send transfer</button>
+          </form>
+        </section>
+        <section id="admin" hidden><h2>Administration</h2><p id="admin-count"></p></section>
+      </div>
+      <section class="history"><h2>Transaction history</h2><ul id="history"></ul></section>
+    </div>
+  </main>
+  <footer>University laboratory · Vulnerable Baseline (compare with Secured Zero Trust Bank on :8443)</footer>
+</body>
+</html>
