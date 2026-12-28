@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/scripts/banner.sh"
+show_banner "Lab Status"
 
 printf '=== Shared SIEM (siem/) ===\n'
 (cd "$ROOT/siem" && docker compose ps -a)

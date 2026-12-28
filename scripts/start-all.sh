@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "$ROOT/scripts/banner.sh"
+show_banner "Start All Stacks"
 
 printf '==> 1/3 Starting shared SIEM stack (Elasticsearch + Kibana + alert_watcher)...\n'
 bash "$ROOT/siem/scripts/start-siem.sh"

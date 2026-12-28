@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source "../scripts/banner.sh"
+show_banner "Secured MiniBank"
 case "${1:-status}" in
   status)
     docker compose -f compose.yaml -f compose.siem.yaml -f compose.seccomp.yaml ps -a
