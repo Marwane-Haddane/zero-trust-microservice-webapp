@@ -20,4 +20,12 @@ docker compose exec -T elasticsearch curl --fail --silent --show-error \
     --data-binary @- < monitoring/index-template.json
 printf '\n'
 
-"${PYTHON:-python3}" scripts/import-dashboard.py
+PYTHON_BIN="${PYTHON:-}"
+if [[ -z "$PYTHON_BIN" ]]; then
+    if [[ -x "../.venv/bin/python" ]]; then
+        PYTHON_BIN="../.venv/bin/python"
+    else
+        PYTHON_BIN="python3"
+    fi
+fi
+"$PYTHON_BIN" scripts/import-dashboard.py
