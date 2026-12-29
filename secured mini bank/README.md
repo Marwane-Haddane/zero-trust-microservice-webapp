@@ -35,7 +35,7 @@ Run `../.venv/bin/python -m pytest -q` for local unit tests if the parent virtua
 
 For a separate development environment, run `python3 -m venv .venv` and `.venv/bin/python -m pip install -r requirements-dev.txt`, then `PYTHON=.venv/bin/python ./scripts/run-devsecops.sh`. The checks publish summaries and YARA results to the shared SIEM by default; set `BANK_SIEM_RESULTS=0` for local-only output. This includes Hypothesis, which is required for the domain property tests.
 
-Run `bash scripts/verify-host.sh` from an authorized Docker terminal for the base stack and live capability checks. It starts the stack and leaves it running. See [host verification](docs/host-verification.md) for the remaining profile and monitoring checks.
+Run `bash scripts/demo-checks.sh hardening` from an authorized Docker terminal for live container UID, capability, seccomp, and AppArmor checks. See [host verification](docs/host-verification.md) for the remaining profile and monitoring checks.
 
 ## Shared Elastic monitoring (`../siem/`)
 

@@ -13,7 +13,7 @@
    rejected with HTTP 403 and verify that Alice's source balance stays unchanged.
    This models a forged cross-site form request; an image alone sends a GET and
    cannot submit this transfer endpoint.
-5. Show the capability and seccomp output from scripts/verify-host.sh. If the
+5. Show the capability and seccomp output from `bash scripts/demo-checks.sh hardening`. If the
    custom AppArmor profile has been loaded and tested, show its actual live label;
    otherwise label that verification as pending.
 6. Open the imported MiniBank Security dashboard in Kibana and refresh the time
