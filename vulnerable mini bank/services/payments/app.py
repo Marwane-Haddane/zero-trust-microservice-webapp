@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import Depends, HTTPException, Query, Request, Response
 from sqlalchemy import text
 
-from services.common import application, database, session
+from services.common import application, audit, database, session
 
 app = application("payments")
 
@@ -43,7 +43,22 @@ def _execute_transfer(source: UUID, destination: UUID, cents: int) -> dict:
             ),
             {"source": source, "destination": destination, "cents": cents},
         )
-    return {"id": str(payment_id), "source": str(source), "destination": str(destination), "cents": cents}
+    payment = {
+        "id": str(payment_id),
+        "source": str(source),
+        "destination": str(destination),
+        "cents": cents,
+    }
+    # Keep this event name aligned with the shared Kibana transfer panel.
+    audit(
+        "transfer_ok",
+        service="vulnerable-payments",
+        payment_id=payment["id"],
+        source=str(source),
+        destination=str(destination),
+        cents=cents,
+    )
+    return payment
 
 
 @app.get("/api/payments")

@@ -26,6 +26,25 @@ ORIGIN_QUERY = {
     ]}},
 }
 
+YARA_QUERY = {
+    "size": 100,
+    "sort": [{"@timestamp": {"order": "desc"}}],
+    "query": {"bool": {"filter": [
+        {"range": {"@timestamp": {"gte": "now-5m"}}},
+        {"term": {"severity": "HIGH"}},
+    ]}},
+}
+
+DEVSECOPS_QUERY = {
+    "size": 100,
+    "sort": [{"@timestamp": {"order": "desc"}}],
+    "query": {"bool": {"filter": [
+        {"range": {"@timestamp": {"gte": "now-5m"}}},
+        {"term": {"event_type": "devsecops_check_completed"}},
+        {"term": {"scan_outcome": "failed"}},
+    ]}},
+}
+
 with httpx.Client(base_url="http://elasticsearch:9200", timeout=5, trust_env=False) as client:
     while True:
         try:
@@ -56,6 +75,45 @@ with httpx.Client(base_url="http://elasticsearch:9200", timeout=5, trust_env=Fal
                         "endpoint": src.get("endpoint", "/api/payments"),
                         "src_ip": src.get("src_ip"),
                         "reason": src.get("reason") or "Cross-origin request blocked by Origin policy",
+                    }
+                    result = client.put(f"/minibank-alerts/_doc/{identifier}", json=alert)
+                    result.raise_for_status()
+
+            yara_resp = client.post("/minibank-yara*/_search", json=YARA_QUERY)
+            if yara_resp.status_code != 404:
+                yara_resp.raise_for_status()
+                for hit in yara_resp.json().get("hits", {}).get("hits", []):
+                    src = hit.get("_source", {})
+                    identifier = f"yara-alert-{hit['_id']}"
+                    alert = {
+                        "@timestamp": src.get("@timestamp", datetime.now(UTC).isoformat()),
+                        "event_type": "yara_detection_alert",
+                        "severity": "HIGH",
+                        "service": src.get("service", "yara"),
+                        "app": src.get("app"),
+                        "file": src.get("file"),
+                        "matched_rules": src.get("matched_rules", []),
+                        "reason": "YARA reported a high-severity match",
+                    }
+                    result = client.put(f"/minibank-alerts/_doc/{identifier}", json=alert)
+                    result.raise_for_status()
+
+            devsecops_resp = client.post("/minibank-devsecops*/_search", json=DEVSECOPS_QUERY)
+            if devsecops_resp.status_code != 404:
+                devsecops_resp.raise_for_status()
+                for hit in devsecops_resp.json().get("hits", {}).get("hits", []):
+                    src = hit.get("_source", {})
+                    identifier = f"devsecops-failed-{hit['_id']}"
+                    alert = {
+                        "@timestamp": src.get("@timestamp", datetime.now(UTC).isoformat()),
+                        "event_type": "devsecops_check_failed_alert",
+                        "severity": "HIGH",
+                        "service": src.get("service", "devsecops"),
+                        "check_name": src.get("check_name"),
+                        "scan_outcome": src.get("scan_outcome", "failed"),
+                        "exit_code": src.get("exit_code"),
+                        "scan_id": src.get("scan_id"),
+                        "reason": f"DevSecOps check failed: {src.get('check_name', 'unknown check')}",
                     }
                     result = client.put(f"/minibank-alerts/_doc/{identifier}", json=alert)
                     result.raise_for_status()
