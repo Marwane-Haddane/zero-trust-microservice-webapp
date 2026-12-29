@@ -81,7 +81,7 @@ print("Compare with secured mini bank: POST-only /api/payments + Origin check (H
     printf 'Gateway response for GET route without parameters: HTTP %s; no payment submitted.\n' "$gateway_status"
     ;;
   devsecops)
-    BANK_SIEM_RESULTS=1 PYTHON="$python_bin" bash scripts/run-devsecops.sh || true
+    PYTHON="$python_bin" bash scripts/run-devsecops.sh || true
     ;;
   monitoring)
     for idx in minibank-logs minibank-alerts minibank-yara minibank-devsecops; do

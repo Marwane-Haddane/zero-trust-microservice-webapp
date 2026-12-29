@@ -64,7 +64,7 @@ case "${1:-status}" in
     BANK_SECRETS="$PWD/secrets" "$python_bin" scripts/demo-csrf.py "${2:-}"
     ;;
   devsecops)
-    BANK_SIEM_RESULTS=1 PYTHON="$python_bin" bash scripts/run-devsecops.sh
+    PYTHON="$python_bin" bash scripts/run-devsecops.sh
     ;;
   *) printf 'Usage: %s {status|headers|hardening|permissions|transfer DESTINATION_UUID CENTS|tests|csrf|monitoring|devsecops}\n' "$0" >&2; exit 2 ;;
 esac

@@ -7,7 +7,7 @@ python_bin=${PYTHON:-}
 if [[ -z "$python_bin" ]]; then
   if [[ -x ../secured\ mini\ bank/.venv/bin/python ]]; then python_bin="$(cd ../secured\ mini\ bank && pwd)/.venv/bin/python"; else python_bin=python3; fi
 fi
-export_results=${BANK_SIEM_RESULTS:-0}
+export_results=${BANK_SIEM_RESULTS:-1}
 scan_id="vuln-devsecops-$(date -u +%Y%m%dT%H%M%S)-$$"
 result=0
 

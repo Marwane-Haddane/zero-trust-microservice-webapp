@@ -33,7 +33,7 @@ The accounts ownership endpoint temporarily blocks a source after five invalid s
 
 Run `../.venv/bin/python -m pytest -q` for local unit tests if the parent virtual environment exists. The integration tests require the disposable stack and explicit environment flags described in `tests/test_bank.py`.
 
-For a separate development environment, run `python3 -m venv .venv` and `.venv/bin/python -m pip install -r requirements-dev.txt`, then `PYTHON=.venv/bin/python ./scripts/run-devsecops.sh`. This includes Hypothesis, which is required for the domain property tests.
+For a separate development environment, run `python3 -m venv .venv` and `.venv/bin/python -m pip install -r requirements-dev.txt`, then `PYTHON=.venv/bin/python ./scripts/run-devsecops.sh`. The checks publish summaries and YARA results to the shared SIEM by default; set `BANK_SIEM_RESULTS=0` for local-only output. This includes Hypothesis, which is required for the domain property tests.
 
 Run `bash scripts/verify-host.sh` from an authorized Docker terminal for the base stack and live capability checks. It starts the stack and leaves it running. See [host verification](docs/host-verification.md) for the remaining profile and monitoring checks.
 

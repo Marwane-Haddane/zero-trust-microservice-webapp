@@ -22,15 +22,15 @@ Python et la supervision démarrée :
 
 ```bash
 PYTHON=.venv/bin/python bash scripts/run-yara-siem.sh
-BANK_SIEM_RESULTS=1 PYTHON=.venv/bin/python bash scripts/run-devsecops.sh
+PYTHON=.venv/bin/python bash scripts/run-devsecops.sh
 ```
 
 Adapter PYTHON à l'environnement réellement utilisé. Dans la séance de construction,
 les outils temporaires sont fournis via PYTHONPATH et le Python de la VM.
 
 Le premier script effectue un scan et publie ses événements. Le second exécute
-les contrôles, publie YARA et les six bilans de commande. Sans BANK_SIEM_RESULTS=1,
-le contrôle DevSecOps continue à fonctionner localement sans publication.
+les contrôles et publie YARA et les bilans de commande par défaut. Définir
+`BANK_SIEM_RESULTS=0` pour exécuter les contrôles localement sans publication.
 
 Les fichiers JSONL sont conservés dans `reports/yara/` et `reports/devsecops/`.
 Si l'indexation échoue, la commande retourne un échec et conserve les preuves.
