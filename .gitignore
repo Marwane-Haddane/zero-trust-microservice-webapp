@@ -1,3 +1,4 @@
+# Environment & Python virtual environments
 .env
 .env.*
 !.env.example
@@ -8,29 +9,40 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
-.codex/
+.hypothesis/
+
+# Secrets, keys, certificates, and cookies
 secrets/
 *.key
 *.pem
 *.p12
 *.pfx
 *.jks
+*.csr
+*.srl
+*.cookies
+cookies.txt
 id_rsa*
 id_ed25519*
+
+# Local data, dumps, and logs
 data/
 backups/
 *.dump
 dumps/
 *.log
-
-# Local setup artifacts and machine inventory
-/docs/setup/
-
-# Local test and report artifacts
-.hypothesis/
 *.zip
-*.log
+
+# Editor, OS, and AI scratch folders
+.codex/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local setup, scan reports, and build outputs
+/docs/setup/
 Project5_MiniBank_ZeroTrust_Plan.pdf
 secured mini bank/output/
-secured mini bank/reports/**/*.jsonl
-secured mini bank/reports/devsecops-elastic-verification.txt
+secured mini bank/reports/
+vulnerable mini bank/reports/

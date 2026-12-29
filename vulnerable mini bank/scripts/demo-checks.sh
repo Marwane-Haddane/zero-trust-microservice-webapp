@@ -102,14 +102,3 @@ print("Compare with secured mini bank: POST-only /api/payments + Origin check (H
     ;;
   *) printf 'Usage: %s {status|headers|cookies|hardening|permissions|transfer DESTINATION_UUID CENTS|csrf [target-account]|devsecops|monitoring|reset}\n' "$0" >&2; exit 2 ;;
 esac
-
-
-# # 1. Log in as Alice and save the session cookie
-# curl -c /tmp/vuln.cookies -X POST http://127.0.0.1:8081/api/login \
-#   -H "Content-Type: application/json" \
-#   -d '{"username":"alice","password":"alice123"}'
-
-# # 2. Send a normal authorized transfer (replace destination UUID and cents as needed)
-# curl -b /tmp/vuln.cookies -X POST http://127.0.0.1:8081/api/payments \
-#   -H "Content-Type: application/json" \
-#   -d '{"source":"20000000-0000-4000-8000-000000000001","destination":"20000000-0000-4000-8000-000000000002","cents":2500}'

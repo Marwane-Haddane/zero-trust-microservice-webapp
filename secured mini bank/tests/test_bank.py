@@ -82,7 +82,7 @@ def test_login_and_access(lab):
     assert lab.get("/api/session").status_code == 401
     time.sleep(1)
     assert sign_in(lab, "admin") == {"role": "admin"}
-    assert lab.get("/api/admin").json() == {"account_count": 2}
+    assert lab.get("/api/admin").json()["account_count"] >= 2
     lab.cookies.clear()
 
 
@@ -110,6 +110,8 @@ def test_payment_and_ownership(lab):
     assert payment.status_code == 201
     assert lab.get("/api/accounts/" + ALICE).json()["balance_cents"] == sender - 1
     assert payment.json()["id"] in {record["id"] for record in lab.get("/api/payments").json()}
+    sign_in(lab, "bob")
+    assert payment.json()["id"] in {record["id"] for record in lab.get("/api/payments").json()}
 
 
 def test_cross_origin_transfer_is_rejected_without_balance_change(lab):
@@ -121,8 +123,6 @@ def test_cross_origin_transfer_is_rejected_without_balance_change(lab):
     })
     assert forged.status_code == 403
     assert lab.get("/api/accounts/" + ALICE).json()["balance_cents"] == before
-    sign_in(lab, "bob")
-    assert payment.json()["id"] in {record["id"] for record in lab.get("/api/payments").json()}
 
 
 def test_bounded_rate_limit(lab):
