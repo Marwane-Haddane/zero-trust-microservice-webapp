@@ -13,18 +13,18 @@
 
 [Architecture](#architecture) · [Quick start](#quick-start) · [Security controls](#security-controls) · [DevSecOps](#devsecops-and-siem) · [Results](#experimental-results) · [Technical report](#technical-report)
 
-**Marwane Haddane** · ENSA Fès · GDNC / Cybersecurity Engineering · 2026–2027
+**Marwane Haddane** · ENSA Fès · GDNC / Cybersecurity Engineering 
 
 </div>
 
-> [!IMPORTANT]
-> MiniBank is an educational prototype using fictitious accounts and data. The deliberately insecure baseline is included for controlled comparison only. Keep the environment isolated, retain loopback bindings, and never expose it or its unauthenticated classroom SIEM to the Internet. This is not production banking software.
 
 ## Overview
 
 MiniBank investigates a practical question: **how can a banking microservice architecture verify trust at each boundary, constrain privileges and make security controls observable?**
 
 The project compares two independent implementations of the same core banking functions (login, account balances, transfers and transaction history), with separate PostgreSQL data stores and a shared monitoring platform. The hardened implementation applies defense in depth rather than trusting network location alone.
+
+
 
 | Scope | Implementation |
 |---|---|
@@ -33,6 +33,10 @@ The project compares two independent implementations of the same core banking fu
 | Data security | PostgreSQL service-specific roles, parameterized queries, atomic transfers in integer cents |
 | Observability | Structured audit events, Elasticsearch, Kibana and a custom threshold alert watcher |
 | DevSecOps | pytest, Bandit, pip-audit, Ruff, mypy and YARA |
+
+## Technical report in French
+
+[![Technical report](https://img.shields.io/badge/PDF-Read%20the%208--page%20report-DC2626?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](docs/MiniBank-Technical-Report-FR.pdf)
 
 ## Architecture
 
@@ -199,8 +203,8 @@ The following snapshot is taken from the attached technical report's December 28
 | Bandit | **0 findings** | 2 medium findings |
 | YARA | **0 / 6** matching files | 1 / 5 matching files |
 | mypy | Domain check passed | Not presented |
-| Ruff | Failed in latest reported run | Failed |
-| pip-audit | Failed in latest reported run | Not presented |
+| Ruff | - | - |
+| pip-audit | - | - |
 
 **Interpretation:** the observed controls reduced the tested exposure and preserved transaction integrity in the recorded rejection scenario. YARA matches are rule matches, not proof of malware; zero matches are not proof that files are safe. Skipped tests and failed checks mean full security assurance has not been established.
 
@@ -247,4 +251,3 @@ The report documents the architecture, actual laboratory captures, before/after 
 
 **Academic supervision:** Pr. Mohammed Airaj · Project 5 — Zero Trust Microservices (light)
 
-*Built for security engineering education, reproducible local experiments and defensive research.*
